@@ -27,6 +27,10 @@ interface ScoreHost {
   duration: () => number;
   position: () => number;
   playing: () => boolean;
+  /** Playback speed of the recording (1 = as recorded) */
+  speed: () => number;
+  /** True while the view keeps the place it was left at: alphaTab's jumps to the cursor wait */
+  holdScroll: () => boolean;
 }
 
 interface ScoreEvents {
@@ -157,12 +161,31 @@ export class ScoreEngine extends BarSync {
     this.output = this.api.player?.output as unknown as alphaTab.synth.IExternalMediaSynthOutput;
     this.output.handler = this.handler();
 
+    // alphaTab glides the cursor over a beat in the time the beat lasts at speed 1 (it is told
+    // speed 1: the positions it gets are recording time). At a slower practice speed the cursor
+    // got ahead, up to a beat. Its own handler, with the glide lasting as long as the beat does.
+    const glide = new alphaTab.ToNextBeatAnimatingCursorHandler();
+    this.api.customCursorHandler = {
+      onAttach: (cursors) => glide.onAttach(cursors),
+      onDetach: (cursors) => glide.onDetach(cursors),
+      placeBarCursor: (cursor, bounds) => glide.placeBarCursor(cursor, bounds),
+      placeBeatCursor: (cursor, bounds, x) => glide.placeBeatCursor(cursor, bounds, x),
+      transitionBeatCursor: (cursor, bounds, from, to, duration, mode) =>
+        glide.transitionBeatCursor(cursor, bounds, from, to, duration / host.speed(), mode),
+    };
+
     // A bar that fits in the upper half of the view with the page at its very top is shown from
     // the top: the title stays in sight at opening, instead of a scroll down to the first system
     const ui = this.api.uiFacade;
     const scrollToY = ui.scrollToY.bind(ui);
-    ui.scrollToY = (container, offset, speed) =>
+    ui.scrollToY = (container, offset, speed) => {
+      if (host.holdScroll()) return;
       scrollToY(container, offset < scroller.clientHeight * 0.5 ? 0 : offset, speed);
+    };
+    const scrollToX = ui.scrollToX.bind(ui);
+    ui.scrollToX = (container, offset, speed) => {
+      if (!host.holdScroll()) scrollToX(container, offset, speed);
+    };
 
     this.api.scoreLoaded.on((score) => {
       if (this.destroyed) return;

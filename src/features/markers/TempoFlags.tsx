@@ -36,9 +36,13 @@ export function TempoFlags({ area }: { area: RefObject<HTMLDivElement | null> })
   const m = t.markers;
 
   return (
-    <div ref={strip} className="pointer-events-none absolute top-0 bottom-0">
+    // A size container: the flags measure the strip (cqw) to stay inside the track's edges
+    <div ref={strip} className="pointer-events-none absolute top-0 bottom-0 @container">
       {tempoMap.map((marker, index) => {
-        const left = `${percentOfTrack(marker.time, duration)}%`;
+        const percent = percentOfTrack(marker.time, duration);
+        const left = `${percent}%`;
+        // Centred on its line, but never past the start or the end of the track
+        const shift = `translateX(clamp(${-percent}cqw, -50%, calc(${100 - percent}cqw - 100%)))`;
         const label = `${Math.round(marker.bpm * 10) / 10} · ${marker.beatsPerBar}/${marker.beatUnit}`;
         const focused = index === focus;
         return (
@@ -75,10 +79,10 @@ export function TempoFlags({ area }: { area: RefObject<HTMLDivElement | null> })
                       () => usePlayerStore.getState().seek(marker.time),
                     )
                   }
-                  className={`lcd pointer-events-auto absolute bottom-1 h-4 -translate-x-1/2 cursor-grab rounded-[2px] px-1 font-mono text-[9px] leading-4 tabular whitespace-nowrap active:cursor-grabbing ${
+                  className={`lcd pointer-events-auto absolute bottom-1 h-4 cursor-grab rounded-[2px] px-1 font-mono text-[9px] leading-4 tabular whitespace-nowrap active:cursor-grabbing ${
                     focused ? "text-lcd-fg lcd-glow" : "text-lcd-dim"
                   } ${marker.auto ? "italic outline outline-1 outline-dashed outline-lcd-fg/40" : ""}`}
-                  style={{ left }}
+                  style={{ left, transform: shift }}
                 >
                   {label}
                 </button>

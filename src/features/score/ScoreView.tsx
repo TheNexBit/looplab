@@ -11,6 +11,7 @@ import { useSettingsStore } from "@/stores/settings";
 import { activeScore } from "./activeScore";
 import { type Rect, ScoreEngine } from "./scoreEngine";
 import { startScoreExtras } from "./scoreExtras";
+import { useKeptScroll } from "./useKeptScroll";
 import { useWheelZoom } from "./useWheelZoom";
 
 /** Pointer travel (CSS px) under which a press is a click, not a drag. */
@@ -40,6 +41,7 @@ function useLoopSpan(): Span {
 export function ScoreView({ link }: { link: ProjectScore }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   useWheelZoom(scrollRef);
+  const kept = useKeptScroll(scrollRef, link.file, link.scroll);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<ScoreEngine | null>(null);
   const extrasRef = useRef<ReturnType<typeof startScoreExtras> | null>(null);
@@ -67,10 +69,13 @@ export function ScoreView({ link }: { link: ProjectScore }) {
         duration: trackDuration,
         position: () => currentPosition(),
         playing: () => player().playing,
+        speed: () => player().speed,
+        holdScroll: () => kept.hold(),
       },
       {
         loaded: (tracks, barCount, fileSync) => store.setLoaded(tracks, barCount, fileSync),
         rendered: () => {
+          kept.hold();
           const span = shownRef.current;
           setBands(span ? engine.regionRects(span.start, span.end) : NO_BANDS);
         },
