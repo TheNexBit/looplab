@@ -21,6 +21,13 @@ window.addEventListener("unhandledrejection", (event) => {
       : String(event.reason);
   void commands.logUiError(getCurrentWindow().label, `unhandled promise: ${reason}`);
 });
+// Something the security policy (CSP) blocked: only the release build has it, so it is logged
+window.addEventListener("securitypolicyviolation", (event) => {
+  void commands.logUiError(
+    getCurrentWindow().label,
+    `blocked by CSP ${event.effectiveDirective}: ${event.blockedURI}`,
+  );
+});
 
 // A desktop app has no browser menu (Back, Reload, Print, Inspect) on right-click: only
 // the app's own menus (they stop the event first) and the usual Cut/Copy/Paste in text fields.

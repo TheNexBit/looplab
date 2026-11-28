@@ -1,7 +1,5 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { Combine, Scissors, Trash2 } from "lucide-react";
-import * as pdfjs from "pdfjs-dist";
-import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { ContextMenu } from "radix-ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { menuContent, menuItem } from "@/components/ui/menu";
@@ -14,12 +12,11 @@ import { currentPosition, trackDuration, usePlayerStore } from "@/stores/player"
 import { type PdfBar, type ProjectScore, useScoreStore } from "@/stores/score";
 import { useSettingsStore } from "@/stores/settings";
 import { activeScore } from "../activeScore";
+import { useKeptScroll } from "../useKeptScroll";
 import { useWheelZoom } from "../useWheelZoom";
 import { detectBars, toGray } from "./detectBars";
 import { mergeBars, PdfClock, removeBar, splitBar } from "./pdfClock";
-
-// pdf.js parses in its own worker, bundled by Vite from the package
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+import { openPdf, type PDFDocumentLoadingTask, type PDFDocumentProxy } from "./pdfjs";
 
 /** Width (px) pages are drawn at to find their bars: enough for thin lines, quick to scan. */
 const DETECT_WIDTH = 1400;
@@ -29,7 +26,7 @@ const PAGE_WIDTH = 900;
 const AHEAD = 1;
 const DRAG_PX = 4;
 
-type Doc = pdfjs.PDFDocumentProxy;
+type Doc = PDFDocumentProxy;
 
 /** Draws page `index` of `doc` into `canvas` at `cssWidth` CSS pixels wide. */
 async function drawPage(doc: Doc, index: number, canvas: HTMLCanvasElement, cssWidth: number) {
@@ -169,6 +166,7 @@ function barBox(bar: PdfBar, layout: Layout) {
 export function PdfView({ link }: { link: ProjectScore }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   useWheelZoom(scrollRef);
+  const kept = useKeptScroll(scrollRef, link.file, link.scroll);
   const cursorRef = useRef<HTMLDivElement>(null);
   const litRef = useRef<HTMLDivElement>(null);
   const [doc, setDoc] = useState<Doc | null>(null);
@@ -184,7 +182,7 @@ export function PdfView({ link }: { link: ProjectScore }) {
   useEffect(() => {
     let cancelled = false;
     let loaded: Doc | null = null;
-    let task: pdfjs.PDFDocumentLoadingTask | null = null;
+    let task: PDFDocumentLoadingTask | null = null;
     const store = useScoreStore.getState();
     void (async () => {
       const prepared = await commands.prepareScore(link.file);
@@ -194,7 +192,7 @@ export function PdfView({ link }: { link: ProjectScore }) {
         return;
       }
       try {
-        task = pdfjs.getDocument({ url: convertFileSrc(prepared.data) });
+        task = openPdf({ url: convertFileSrc(prepared.data) });
         loaded = await task.promise;
         if (cancelled) return;
         const shapes: number[] = [];
@@ -205,7 +203,8 @@ export function PdfView({ link }: { link: ProjectScore }) {
         if (cancelled) return;
         setAspects(shapes);
         setDoc(loaded);
-      } catch {
+      } catch (error) {
+        void commands.logUiError("pdf", `open ${link.file}: ${String(error)}`);
         if (!cancelled) store.setStatus("error", { kind: "corruptFile", detail: "pdf" });
       }
     })();
@@ -232,7 +231,8 @@ export function PdfView({ link }: { link: ProjectScore }) {
           useScoreStore.getState().setPdfBars(found);
           useScoreStore.getState().setInfo(t.score.barsFound(found.length));
         }
-      } catch {
+      } catch (error) {
+        void commands.logUiError("pdf", `find bars: ${String(error)}`);
         if (!cancelled) {
           useScoreStore.getState().setStatus("error", { kind: "corruptFile", detail: "pdf" });
         }
@@ -309,6 +309,9 @@ export function PdfView({ link }: { link: ProjectScore }) {
   useEffect(() => {
     lastBar.current = -1;
     lastFrame.current = "";
+    // The place the view was left at, also when the cursor is on no bar (nothing to follow)
+    const frame = requestAnimationFrame(() => kept.hold());
+    return () => cancelAnimationFrame(frame);
   }, [layout]);
   useAnimationFrame(() => {
     const cursor = cursorRef.current;
@@ -364,7 +367,9 @@ export function PdfView({ link }: { link: ProjectScore }) {
       const viewLeft = scroller.scrollLeft;
       const sideways = box.x < viewLeft || box.x + box.w > viewLeft + scroller.clientWidth;
       const left = sideways ? Math.max(0, box.x - scroller.clientWidth * 0.1) : viewLeft;
-      if (follow !== "off" && at.index === 0) {
+      if (first && kept.hold()) {
+        // Opened again: the view stays where it was left, not on the cursor
+      } else if (follow !== "off" && at.index === 0) {
         // Back to bar 1 (opening, Home, a loop starting over): always the page's top, also when
         // bar 1 is still in sight, so the heading is whole again
         scroller.scrollTo({ top: pageTop, left, behavior });

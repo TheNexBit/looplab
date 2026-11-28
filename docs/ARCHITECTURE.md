@@ -333,5 +333,12 @@ I comandi hanno `#[specta::specta]`; tauri-specta genera `src/lib/bindings.ts`
 - Scaletta: i passi in `stores/playlist.ts` (salvati nel progetto), chi la fa avanzare in
   `features/practice/playlist.ts` (`runPlaylist`, avviato dall'app come il trainer, conta `player.loops`).
 - Trascinamenti col puntatore: `lib/followPointer.ts` (cattura, fine anche se il mouse viene preso da Windows).
+- Regola di sicurezza (CSP, `tauri.conf.json`): vale **solo nella versione compilata** (in sviluppo la pagina
+  arriva da Vite). Ogni risorsa nuova letta dall'interfaccia (`fetch`, worker, WebAssembly) va controllata lì e
+  provata con `scripts\03-prova-build.cmd -Collaudo` (identificativo `com.thenexbit.looplab.prova`, CDP 9224,
+  dati puliti). File dell'utente: `asset:` in `connect-src`/`media-src`/`img-src`; WebAssembly di pdf.js:
+  `'wasm-unsafe-eval'`. Ogni violazione finisce nel registro errori (`boot.tsx`).
+- pdf.js: aperto solo da `features/score/pdf/pdfjs.ts` (`openPdf`), con le sue risorse (`cmaps`, `standard_fonts`,
+  `wasm`) copiate nell'app da `pdfjsResources` in `vite.config.ts` e servite a `pdfjs/`.
 - Righe e gruppi delle Impostazioni: `app/SettingLayout.tsx`. Disegno a ogni frame: `useAnimationFrame`, un solo
   ciclo per tutta l'app.

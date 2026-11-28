@@ -59,10 +59,8 @@ export async function isReadable(file: string): Promise<boolean> {
 
 /** True if pdf.js opens the PDF and it has at least one page (pdf.js loaded on demand). */
 async function isReadablePdf(bytes: Uint8Array): Promise<boolean> {
-  const pdfjs = await import("pdfjs-dist");
-  const { default: workerUrl } = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
-  pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-  const task = pdfjs.getDocument({ data: bytes });
+  const { openPdf } = await import("./pdf/pdfjs");
+  const task = openPdf({ data: bytes });
   try {
     return (await task.promise).numPages > 0;
   } catch {
