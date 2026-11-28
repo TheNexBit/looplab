@@ -12,6 +12,25 @@ Ogni versione ha un'etichetta git `vX.Y.Z` sul commit che la chiude.
 
 ## Non ancora uscita
 
+### Aggiunto
+
+- **Ogni brano si riapre com'era stato lasciato**: lo zoom e lo scorrimento della forma d'onda e il punto della tab o
+  del PDF in cui si leggeva. Finché non si preme Play la vista resta lì invece di saltare al cursore.
+
+### Corretto
+
+- **I PDF non si aprivano nella versione installata o portatile** («Questo PDF non si riesce ad aprire»): la regola
+  di sicurezza dell'app bloccava la lettura del file. In sviluppo la regola non si applica, per questo non era
+  emerso. Lo stesso blocco riguardava le tab Guitar Pro e il controllo di un file appena collegato.
+- **PDF scansionati e PDF con caratteri non incorporati**: pdf.js ora ha i suoi decodificatori di immagini (JBIG2,
+  JPEG 2000), i caratteri standard e le tabelle dei caratteri. Prima pagine così restavano bianche o non si aprivano.
+- **Il cursore della tab non corre più avanti a velocità ridotta**: lo scorrimento tra una nota e l'altra dura
+  quanto la nota alla velocità reale (#14).
+- **La bandierina del tempo vicino all'inizio o alla fine del brano** non esce più dal bordo (#15).
+- Aprendo un altro brano, la posizione di quello lasciato poteva essere salvata a 0 durante il caricamento.
+- Se un PDF non si apre o qualcosa viene bloccato dalla regola di sicurezza, il motivo finisce nel registro errori
+  (Impostazioni → Dati), invece di sparire.
+
 ## 0.35.0 — 2026-11-25
 
 Fasi 32 (Looplab in inglese per tutti), 33 (dissolvenza al cue out), 34 (stems: cartella spostata ed esportazione
