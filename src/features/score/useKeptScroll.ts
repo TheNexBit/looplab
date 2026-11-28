@@ -37,7 +37,13 @@ export function useKeptScroll(
     if (!scroller) return;
     let last: ScoreScroll | null = null;
     let settle: ReturnType<typeof setTimeout> | undefined;
+    // The layout the last place was read in: a scroll event with the same scrollTop but a
+    // page of another height is the layout changing (the panel resized), not the user
+    let measured = { top: scroller.scrollTop, height: scroller.scrollHeight };
     const onScroll = () => {
+      const moved = Math.abs(scroller.scrollTop - measured.top) >= 1;
+      if (!moved && scroller.scrollHeight !== measured.height) return;
+      measured = { top: scroller.scrollTop, height: scroller.scrollHeight };
       last = {
         top: share(scroller.scrollTop, scroller.scrollHeight),
         left: share(scroller.scrollLeft, scroller.scrollWidth),
@@ -50,8 +56,22 @@ export function useKeptScroll(
       }
     };
     scroller.addEventListener("scroll", onScroll, { passive: true });
+    // A wider or narrower panel scales the pages: the same place is shown again (it stays the
+    // place read before), instead of the same pixels of a page grown or shrunk
+    let width = scroller.clientWidth;
+    const resized = new ResizeObserver(() => {
+      if (scroller.clientWidth === width) return;
+      width = scroller.clientWidth;
+      if (last && !usePlayerStore.getState().playing) {
+        scroller.scrollTop = last.top * scroller.scrollHeight;
+        scroller.scrollLeft = last.left * scroller.scrollWidth;
+      }
+      measured = { top: scroller.scrollTop, height: scroller.scrollHeight };
+    });
+    resized.observe(scroller);
     const release = setScrollReader(file, () => last ?? state.current.saved ?? { top: 0, left: 0 });
     return () => {
+      resized.disconnect();
       clearTimeout(settle);
       scroller.removeEventListener("scroll", onScroll);
       release();
