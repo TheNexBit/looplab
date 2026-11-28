@@ -137,6 +137,11 @@ interface ScoreState extends Prefs {
   /** Tap mode: the bar pass (playback order) the next `T` pins, or null when off */
   tapping: number | null;
   setTapping: (next: number | null) => void;
+  /** Goes up when the user stops scrolling a score view: the song's project is saved */
+  scrolled: number;
+  noteScrolled: () => void;
+  /** Where the view of `file` was left (it went off screen), kept on its score. */
+  keepScroll: (file: string, scroll: ScoreScroll) => void;
   /** Goes up each time the score's bars are placed again in the recording (for overlays) */
   timing: number;
   bumpTiming: () => void;
@@ -148,11 +153,6 @@ interface ScoreState extends Prefs {
 
 /** The score view on screen, asked where it is scrolled when saving (not on every pixel). */
 let scrollReader: { file: string; read: () => ScoreScroll } | null = null;
-/**
- * Where the last view was left when it went away: the panel closes while the next song loads,
- * before the song being left is saved. Forgotten once a song's project is applied.
- */
-let scrollLeft: { file: string; scroll: ScoreScroll } | null = null;
 
 /** Called by the view showing `file`; returns the function that lets go. */
 export function setScrollReader(file: string, read: () => ScoreScroll): () => void {
@@ -161,17 +161,21 @@ export function setScrollReader(file: string, read: () => ScoreScroll): () => vo
   return () => {
     if (scrollReader !== reader) return;
     scrollReader = null;
-    scrollLeft = { file, scroll: read() };
+    // The view goes (the Home, the panel closed, the next song loading): its place stays with
+    // its score, so a view shown again without the project being read finds it, and the save
+    // of the song being left has it
+    useScoreStore.getState().keepScroll(file, read());
   };
 }
 
-/** `link` with where its view is scrolled now (or was left), when that is known. */
+/** `link` with where its view is scrolled now, when it is on screen. */
 export function withScroll(link: ProjectScore | null): ProjectScore | null {
-  if (!link) return link;
-  if (scrollReader?.file === link.file) return { ...link, scroll: scrollReader.read() };
-  if (scrollLeft?.file === link.file) return { ...link, scroll: scrollLeft.scroll };
-  return link;
+  if (!link || scrollReader?.file !== link.file) return link;
+  return { ...link, scroll: scrollReader.read() };
 }
+
+const sameScroll = (a: ScoreScroll | null, b: ScoreScroll) =>
+  a !== null && Math.abs(a.top - b.top) < 1e-6 && Math.abs(a.left - b.left) < 1e-6;
 
 const samePlace = (a: SyncPoint, b: SyncPoint) =>
   a.bar === b.bar && a.occurrence === b.occurrence && Math.abs(a.position - b.position) < 1e-6;
@@ -199,8 +203,20 @@ export const useScoreStore = create<ScoreState>((set, get) => {
     asking: false,
     notice: null,
 
+    scrolled: 0,
+    noteScrolled: () => set({ scrolled: get().scrolled + 1 }),
+    keepScroll: (file, scroll) => {
+      const { link, shelf } = get();
+      const put = (score: ProjectScore) =>
+        score.file === file && !sameScroll(score.scroll, scroll) ? { ...score, scroll } : score;
+      const nextLink = link && put(link);
+      const nextShelf = shelf.map(put);
+      if (nextLink !== link || nextShelf.some((score, i) => score !== shelf[i])) {
+        set({ link: nextLink, shelf: nextShelf });
+      }
+    },
+
     restore: (link, shelf = []) => {
-      scrollLeft = null;
       set({
         asking: false,
         notice: null,

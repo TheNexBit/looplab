@@ -1,12 +1,14 @@
 import { type RefObject, useEffect, useMemo, useRef } from "react";
 import { usePlayerStore } from "@/stores/player";
-import { type ScoreScroll, setScrollReader } from "@/stores/score";
+import { type ScoreScroll, setScrollReader, useScoreStore } from "@/stores/score";
 
 /**
  * After the view is put back where it was left, its own jumps to the cursor wait this long:
  * a score drawn in steps asks for several in its first moments.
  */
 const HOLD_MS = 2_000;
+/** A view left still this long after a scroll by hand has its place saved with the song. */
+const SETTLE_MS = 800;
 
 const share = (part: number, whole: number) =>
   whole > 0 ? Math.min(1, Math.max(0, part / whole)) : 0;
@@ -34,15 +36,23 @@ export function useKeptScroll(
     const scroller = scrollRef.current;
     if (!scroller) return;
     let last: ScoreScroll | null = null;
+    let settle: ReturnType<typeof setTimeout> | undefined;
     const onScroll = () => {
       last = {
         top: share(scroller.scrollTop, scroller.scrollHeight),
         left: share(scroller.scrollLeft, scroller.scrollWidth),
       };
+      // Scrolled by hand and left still: saved with the song (the view following the playhead
+      // is not: where playback stops is saved anyway)
+      clearTimeout(settle);
+      if (!usePlayerStore.getState().playing) {
+        settle = setTimeout(() => useScoreStore.getState().noteScrolled(), SETTLE_MS);
+      }
     };
     scroller.addEventListener("scroll", onScroll, { passive: true });
     const release = setScrollReader(file, () => last ?? state.current.saved ?? { top: 0, left: 0 });
     return () => {
+      clearTimeout(settle);
       scroller.removeEventListener("scroll", onScroll);
       release();
     };

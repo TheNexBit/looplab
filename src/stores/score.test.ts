@@ -75,11 +75,23 @@ describe("where a tab view was scrolled", () => {
     expect(withScroll(score("b", false))?.scroll).toBeNull();
     useScoreStore.getState().swapTo("b");
     expect(useScoreStore.getState().shelf[0]?.scroll).toEqual({ top: 0.4, left: 0 });
-    // The view gone (the panel closes while the next song loads): its place is still known
+    // The view gone: nothing is read from it any more
     stop();
-    expect(withScroll(score("a", false))?.scroll).toEqual({ top: 0.4, left: 0 });
-    // until a song's project is applied
-    useScoreStore.getState().restore(score("c", false));
     expect(withScroll(score("a", false))?.scroll).toBeNull();
+  });
+
+  it("stays on the score when the view goes (the Home, the next song loading)", async () => {
+    const { setScrollReader } = await import("./score");
+    useScoreStore.getState().restore(score("a", false), []);
+    const stop = setScrollReader("a", () => ({ top: 0.7, left: 0.1 }));
+    stop();
+    // Shown again without the project read again: the place it was left at, not the old one
+    expect(useScoreStore.getState().link?.scroll).toEqual({ top: 0.7, left: 0.1 });
+  });
+
+  it("asks for a save when a scroll by hand settles", () => {
+    const before = useScoreStore.getState().scrolled;
+    useScoreStore.getState().noteScrolled();
+    expect(useScoreStore.getState().scrolled).toBe(before + 1);
   });
 });

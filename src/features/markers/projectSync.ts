@@ -331,7 +331,13 @@ export function syncProject(): () => void {
       if (state.lanes !== previous.lanes || state.missing !== previous.missing) schedule();
     }),
     useScoreStore.subscribe((state, previous) => {
-      if (state.link !== previous.link || state.shelf !== previous.shelf) schedule();
+      if (
+        state.link !== previous.link ||
+        state.shelf !== previous.shelf ||
+        state.scrolled !== previous.scrolled
+      ) {
+        schedule();
+      }
     }),
   ];
   void projectDefaults();
