@@ -340,5 +340,10 @@ I comandi hanno `#[specta::specta]`; tauri-specta genera `src/lib/bindings.ts`
   `'wasm-unsafe-eval'`. Ogni violazione finisce nel registro errori (`boot.tsx`).
 - pdf.js: aperto solo da `features/score/pdf/pdfjs.ts` (`openPdf`), con le sue risorse (`cmaps`, `standard_fonts`,
   `wasm`) copiate nell'app da `pdfjsResources` in `vite.config.ts` e servite a `pdfjs/`.
+- Punto di lettura di tab e PDF: `features/score/useKeptScroll.ts`. Lo muovono solo l'utente (rotella, tasti, tocco,
+  trascinamento, salti del cursore da fermo) e la riproduzione; dopo una nuova impaginazione (pannello, Home, zoom)
+  la vista torna al punto in proporzione e i salti automatici vengono annullati per 1,5 s. Salvato nel progetto
+  (`score.scroll`) quando lo scorrimento si ferma (`noteScrolled`) e quando la vista sparisce (`keepScroll`).
+- Nomi lunghi che si somigliano: `components/ui/KeepEnd.tsx` (taglio in mezzo, la fine resta visibile).
 - Righe e gruppi delle Impostazioni: `app/SettingLayout.tsx`. Disegno a ogni frame: `useAnimationFrame`, un solo
   ciclo per tutta l'app.

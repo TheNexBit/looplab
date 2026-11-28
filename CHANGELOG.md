@@ -21,7 +21,10 @@ Correzioni dopo la 0.35.0, collaudate sulla versione compilata (registro
 
 - **Ogni brano si riapre com'era stato lasciato**: lo zoom e lo scorrimento della forma d'onda e il punto della tab o
   del PDF in cui si leggeva (salvato appena si smette di scorrere, anche tornando alla Home). Finché non si preme Play
-  la vista resta lì invece di saltare al cursore.
+  la vista resta lì invece di saltare al cursore. Ridimensionare il pannello o fare zoom con Ctrl+rotella non la
+  sposta più.
+- **Tab Guitar Pro da fermo**: un salto del cursore (tasto Home, clic sulla forma d'onda) porta la vista al cursore se
+  è fuori vista, come già faceva il PDF.
 
 ### Corretto
 
@@ -40,6 +43,9 @@ Correzioni dopo la 0.35.0, collaudate sulla versione compilata (registro
   portata.
 - Un PDF senza pentagrammi dice che le pagine girano con la musica, invece di «Trovata 1 battuta».
 - La conferma del ripristino di un backup va su una riga sua: data, tipo e dimensione non vanno più a capo.
+- **Finestra stretta**: nelle Lezioni il nome tiene sempre il suo spazio (i dettagli meno utili cedono per primi) e la
+  barra della Home va a capo invece di coprire «Stai suonando».
+- Trascinare uno spartito sul brano non scrive più un falso «file non trovato» nel registro errori.
 - Aprendo un altro brano, la posizione di quello lasciato poteva essere salvata a 0 durante il caricamento.
 - Se un PDF non si apre o qualcosa viene bloccato dalla regola di sicurezza, il motivo finisce nel registro errori
   (Impostazioni → Dati), invece di sparire.
