@@ -262,10 +262,14 @@ fn is_media(path: &Path) -> bool {
 }
 
 /// The playable files of a folder, by name (a folder dropped or picked to open as stems).
+/// A single file (a score dropped on the song) holds none: no error to log.
 #[tauri::command]
 #[specta::specta]
 pub fn media_in_folder(folder: String) -> Result<Vec<String>, AppError> {
     let dir = Path::new(&folder);
+    if dir.is_file() {
+        return Ok(Vec::new());
+    }
     if !dir.is_dir() {
         return Err(AppError::new(ErrorKind::FileNotFound, &folder));
     }
@@ -306,5 +310,15 @@ mod tests {
         std::fs::create_dir_all(old.parent().unwrap()).unwrap();
         std::fs::write(&old, b"x").unwrap();
         assert_eq!(located(&request(&old, Some(&new))), old.to_string_lossy());
+    }
+
+    #[test]
+    fn a_single_file_holds_no_media_and_is_no_error() {
+        let dir = temp_dir("stems-single-file");
+        let score = dir.join("lick.pdf");
+        std::fs::write(&score, b"%PDF").unwrap();
+        let listed = media_in_folder(score.to_string_lossy().into_owned());
+        assert_eq!(listed.ok(), Some(Vec::new()));
+        assert!(media_in_folder(dir.join("missing").to_string_lossy().into_owned()).is_err());
     }
 }

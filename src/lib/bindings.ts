@@ -204,7 +204,10 @@ export const commands = {
 	openStemFiles: (track: string, files: StemFileRequest_Deserialize[]) => typedError<OpenedStems, AppError>(__TAURI_INVOKE("open_stem_files", { track, files })),
 	/**  Back to the open track alone. */
 	closeStemFiles: () => typedError<null, AppError>(__TAURI_INVOKE("close_stem_files")),
-	/**  The playable files of a folder, by name (a folder dropped or picked to open as stems). */
+	/**
+	 *  The playable files of a folder, by name (a folder dropped or picked to open as stems).
+	 *  A single file (a score dropped on the song) holds none: no error to log.
+	 */
 	mediaInFolder: (folder: string) => typedError<string[], AppError>(__TAURI_INVOKE("media_in_folder", { folder })),
 	/**
 	 *  The exercise of the open track (its other files found in its folder), or `null` when the

@@ -28,7 +28,8 @@ export function KeepEnd({
   const [head, tail] = splitEnd(text);
   return (
     <span className={`flex min-w-0 ${className ?? ""}`}>
-      <span className="truncate">{show(head)}</span>
+      {/* A few letters of the start always show, so the name never reads as a bare number */}
+      <span className="min-w-[3ch] truncate">{show(head)}</span>
       <span className="shrink-0 whitespace-pre">{show(tail)}</span>
     </span>
   );

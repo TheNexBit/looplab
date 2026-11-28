@@ -307,7 +307,9 @@ function LessonRow({
             }
             onClick={() => void openLesson(lesson)}
             className={cn(
-              "grid min-w-0 flex-1 grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-3 rounded-control px-2 py-1.5 text-left text-sm transition-colors",
+              // The name always keeps room (7rem); the details give way first, the least useful
+              // hidden first as the row narrows (size container: the row's own width)
+              "@container grid min-w-0 flex-1 grid-cols-[1rem_minmax(7rem,1fr)_minmax(0,max-content)] items-center gap-3 rounded-control px-2 py-1.5 text-left text-sm transition-colors",
               missing
                 ? "cursor-not-allowed text-fg-subtle line-through"
                 : "text-fg-muted hover:bg-surface-hover hover:text-fg",
@@ -321,16 +323,20 @@ function LessonRow({
                 show={(part) => <Lit text={part} words={words} />}
               />
             </span>
-            <span className="flex items-center gap-3 text-[11px] text-fg-subtle tabular">
-              {!lesson.main && <span>{l.document}</span>}
-              {videos > 1 && <span className="whitespace-nowrap">{l.angles(videos)}</span>}
+            <span className="flex min-w-0 items-center gap-3 overflow-hidden text-[11px] text-fg-subtle tabular">
+              {!lesson.main && <span className="whitespace-nowrap">{l.document}</span>}
+              {videos > 1 && (
+                <span className="hidden whitespace-nowrap @min-[34rem]:inline">
+                  {l.angles(videos)}
+                </span>
+              )}
               <TabLamp state={lesson.tab} />
               {minutes > 0 && (
                 <span className="whitespace-nowrap text-readout" title={l.practiceHint}>
                   {l.practice(minutes)}
                 </span>
               )}
-              <span className="w-16 text-right whitespace-nowrap">
+              <span className="hidden w-16 text-right whitespace-nowrap @min-[28rem]:inline">
                 {lesson.openedAt ? ago(lesson.openedAt) : ""}
               </span>
             </span>
@@ -761,7 +767,9 @@ export function LessonHome() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex shrink-0 items-center gap-3">
+      {/* A narrow window: the search shrinks first, then the keys go to a second line (never
+          past the column, over the panel beside it) */}
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
         <HomeTabs />
         <span className="flex-1" />
         {scanning && (
@@ -771,7 +779,7 @@ export function LessonHome() {
           </span>
         )}
         <label
-          className="well flex h-7 w-72 items-center gap-1.5 rounded-control px-2 text-fg-subtle focus-within:text-fg"
+          className="well flex h-7 w-72 min-w-40 shrink items-center gap-1.5 rounded-control px-2 text-fg-subtle focus-within:text-fg"
           title={l.searchHint}
         >
           <Search className="size-3.5 shrink-0" aria-hidden />

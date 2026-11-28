@@ -9,6 +9,10 @@ import { type ScoreScroll, setScrollReader, useScoreStore } from "@/stores/score
 const HOLD_MS = 2_000;
 /** A view left still this long after a scroll by hand has its place saved with the song. */
 const SETTLE_MS = 800;
+/** Scrolling this long after a wheel turn, a key or a touch is the user's (smooth scrolling). */
+const HAND_MS = 600;
+/** A page laid out again counts as settled after this long without another size change. */
+const RELAYOUT_MS = 200;
 
 const share = (part: number, whole: number) =>
   whole > 0 ? Math.min(1, Math.max(0, part / whole)) : 0;
@@ -25,54 +29,93 @@ export function useKeptScroll(
   saved: ScoreScroll | null,
 ) {
   const state = useRef({ saved, applied: false, until: 0 });
+  /**
+   * The place kept: `last` where the user (or playback) took the view, `start` the saved place
+   * the view opened at, which stays the answer until the view is moved
+   */
+  const place = useRef<{ last: ScoreScroll | null; start: ScoreScroll | null }>({
+    last: null,
+    start: saved,
+  });
 
   // Another file or another saved place (a song opened again): restored afresh
   useEffect(() => {
     state.current = { saved, applied: false, until: 0 };
+    place.current = { last: null, start: saved };
   }, [saved]);
 
   // Followed as it scrolls (a few numbers): still known once the view is gone from the page
   useEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller) return;
-    let last: ScoreScroll | null = null;
     let settle: ReturnType<typeof setTimeout> | undefined;
-    // The layout the last place was read in: a scroll event with the same scrollTop but a
-    // page of another height is the layout changing (the panel resized), not the user
-    let measured = { top: scroller.scrollTop, height: scroller.scrollHeight };
+    // Only the user's own scrolling (wheel, scroll bar, keys, a drag) and the view following
+    // playback move the place kept. A page laid out again (the panel resized, the Home
+    // opening) or the view jumping back to the cursor while stopped leaves it as it was
+    let handUntil = 0;
+    let handHeld = false;
+    const byHand = () => {
+      handUntil = performance.now() + HAND_MS;
+    };
+    const press = () => {
+      handHeld = true;
+      byHand();
+    };
+    const lift = () => {
+      handHeld = false;
+      byHand();
+    };
     const onScroll = () => {
-      const moved = Math.abs(scroller.scrollTop - measured.top) >= 1;
-      if (!moved && scroller.scrollHeight !== measured.height) return;
-      measured = { top: scroller.scrollTop, height: scroller.scrollHeight };
-      last = {
+      const playing = usePlayerStore.getState().playing;
+      if (!playing && !handHeld && performance.now() > handUntil) return;
+      place.current.last = {
         top: share(scroller.scrollTop, scroller.scrollHeight),
         left: share(scroller.scrollLeft, scroller.scrollWidth),
       };
       // Scrolled by hand and left still: saved with the song (the view following the playhead
       // is not: where playback stops is saved anyway)
       clearTimeout(settle);
-      if (!usePlayerStore.getState().playing) {
+      if (!playing) {
         settle = setTimeout(() => useScoreStore.getState().noteScrolled(), SETTLE_MS);
       }
     };
+    const inputs: [string, () => void][] = [
+      ["wheel", byHand],
+      ["keydown", byHand],
+      ["touchmove", byHand],
+      ["pointerdown", press],
+      ["pointerup", lift],
+      ["pointercancel", lift],
+    ];
+    for (const [name, handler] of inputs) {
+      scroller.addEventListener(name, handler, { passive: true });
+    }
     scroller.addEventListener("scroll", onScroll, { passive: true });
-    // A wider or narrower panel scales the pages: the same place is shown again (it stays the
-    // place read before), instead of the same pixels of a page grown or shrunk
-    let width = scroller.clientWidth;
-    const resized = new ResizeObserver(() => {
-      if (scroller.clientWidth === width) return;
-      width = scroller.clientWidth;
-      if (last && !usePlayerStore.getState().playing) {
-        scroller.scrollTop = last.top * scroller.scrollHeight;
-        scroller.scrollLeft = last.left * scroller.scrollWidth;
-      }
-      measured = { top: scroller.scrollTop, height: scroller.scrollHeight };
+    // The page laid out again (a wider or narrower panel, the Home opening over it): once it
+    // has settled, the view goes back to the place kept, not to the same pixels of a page
+    // grown or shrunk, nor where the view jumped by itself meanwhile
+    let relayout: ReturnType<typeof setTimeout> | undefined;
+    const sizes = new ResizeObserver(() => {
+      clearTimeout(relayout);
+      relayout = setTimeout(() => {
+        const kept = place.current.last ?? place.current.start;
+        const busy = usePlayerStore.getState().playing || handHeld || performance.now() < handUntil;
+        if (!kept || busy || scroller.scrollHeight <= scroller.clientHeight) return;
+        scroller.scrollTop = kept.top * scroller.scrollHeight;
+        scroller.scrollLeft = kept.left * scroller.scrollWidth;
+      }, RELAYOUT_MS);
     });
-    resized.observe(scroller);
-    const release = setScrollReader(file, () => last ?? state.current.saved ?? { top: 0, left: 0 });
+    sizes.observe(scroller);
+    if (scroller.firstElementChild) sizes.observe(scroller.firstElementChild);
+    const release = setScrollReader(
+      file,
+      () => place.current.last ?? place.current.start ?? { top: 0, left: 0 },
+    );
     return () => {
-      resized.disconnect();
+      sizes.disconnect();
+      clearTimeout(relayout);
       clearTimeout(settle);
+      for (const [name, handler] of inputs) scroller.removeEventListener(name, handler);
       scroller.removeEventListener("scroll", onScroll);
       release();
     };
