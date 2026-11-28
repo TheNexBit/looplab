@@ -13,6 +13,8 @@ const SETTLE_MS = 800;
 const HAND_MS = 600;
 /** A page laid out again counts as settled after this long without another size change. */
 const RELAYOUT_MS = 200;
+/** After a new layout, the view's own jumps (back to the cursor) are undone this long. */
+const GUARD_MS = 1_500;
 
 const share = (part: number, whole: number) =>
   whole > 0 ? Math.min(1, Math.max(0, part / whole)) : 0;
@@ -65,9 +67,22 @@ export function useKeptScroll(
       handHeld = false;
       byHand();
     };
+    /** Until when a page laid out again (resize, zoom) may still make the view jump by itself */
+    let guardUntil = 0;
+    const putBack = () => {
+      const kept = place.current.last ?? place.current.start;
+      if (!kept || scroller.scrollHeight <= scroller.clientHeight) return;
+      scroller.scrollTop = kept.top * scroller.scrollHeight;
+      scroller.scrollLeft = kept.left * scroller.scrollWidth;
+    };
     const onScroll = () => {
       const playing = usePlayerStore.getState().playing;
-      if (!playing && !handHeld && performance.now() > handUntil) return;
+      if (!playing && !handHeld && performance.now() > handUntil) {
+        // A jump of the view by itself just after a new layout (alphaTab back to the cursor
+        // after a zoom): undone, the user stays where they were reading
+        if (performance.now() < guardUntil) putBack();
+        return;
+      }
       place.current.last = {
         top: share(scroller.scrollTop, scroller.scrollHeight),
         left: share(scroller.scrollLeft, scroller.scrollWidth),
@@ -79,8 +94,12 @@ export function useKeptScroll(
         settle = setTimeout(() => useScoreStore.getState().noteScrolled(), SETTLE_MS);
       }
     };
-    const inputs: [string, () => void][] = [
-      ["wheel", byHand],
+    // Ctrl + wheel zooms (useWheelZoom): no scroll by hand, the page is only drawn again
+    const onWheel = (event: Event) => {
+      if (!(event as WheelEvent).ctrlKey) byHand();
+    };
+    const inputs: [string, (event: Event) => void][] = [
+      ["wheel", onWheel],
       ["keydown", byHand],
       ["touchmove", byHand],
       ["pointerdown", press],
@@ -96,13 +115,11 @@ export function useKeptScroll(
     // grown or shrunk, nor where the view jumped by itself meanwhile
     let relayout: ReturnType<typeof setTimeout> | undefined;
     const sizes = new ResizeObserver(() => {
+      guardUntil = performance.now() + GUARD_MS;
       clearTimeout(relayout);
       relayout = setTimeout(() => {
-        const kept = place.current.last ?? place.current.start;
         const busy = usePlayerStore.getState().playing || handHeld || performance.now() < handUntil;
-        if (!kept || busy || scroller.scrollHeight <= scroller.clientHeight) return;
-        scroller.scrollTop = kept.top * scroller.scrollHeight;
-        scroller.scrollLeft = kept.left * scroller.scrollWidth;
+        if (!busy) putBack();
       }, RELAYOUT_MS);
     });
     sizes.observe(scroller);
