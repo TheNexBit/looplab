@@ -14,6 +14,7 @@ import { ContextMenu, Popover } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Kbd } from "@/components/ui/Kbd";
+import { KeepEnd } from "@/components/ui/KeepEnd";
 import { floatingPanel, menuContent, menuItem, menuSeparator } from "@/components/ui/menu";
 import { withRightClick } from "@/components/ui/Tooltip";
 import { lessonAround, lessonHolding } from "@/features/lessons/lessonOrder";
@@ -315,7 +316,7 @@ export function RecentList() {
                     aria-label={isVideoPath(file.path) ? r.video : r.audio}
                   />
                   <span className="min-w-0">
-                    <span className="block truncate">{file.name}</span>
+                    <KeepEnd text={file.name} />
                     <span className="block truncate text-[11px] text-fg-subtle">
                       {originOf(file.path)}
                     </span>

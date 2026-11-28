@@ -26,6 +26,7 @@ import {
 import { ContextMenu, Popover } from "radix-ui";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { KeepEnd } from "@/components/ui/KeepEnd";
 import {
   floatingPanel,
   menuContent,
@@ -314,14 +315,11 @@ function LessonRow({
           >
             <Icon className="size-4 shrink-0" aria-hidden />
             <span className="min-w-0">
-              <span
-                className={cn(
-                  "block truncate",
-                  lesson.progress === "done" ? "text-fg-muted" : "text-fg",
-                )}
-              >
-                <Lit text={lesson.name} words={words} />
-              </span>
+              <KeepEnd
+                text={lesson.name}
+                className={lesson.progress === "done" ? "text-fg-muted" : "text-fg"}
+                show={(part) => <Lit text={part} words={words} />}
+              />
             </span>
             <span className="flex items-center gap-3 text-[11px] text-fg-subtle tabular">
               {!lesson.main && <span>{l.document}</span>}

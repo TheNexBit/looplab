@@ -128,12 +128,13 @@ export function ArchiveSettings() {
         <ul className="well mt-2 max-h-48 overflow-y-auto rounded-control px-3 py-1 font-mono text-xs text-fg-muted tabular">
           {info?.backups.length === 0 && <li className="py-1">{d.noBackups}</li>}
           {info?.backups.map((backup) => (
-            <li key={backup.name} className="flex items-center gap-3 py-1">
-              <span className="text-fg">{when(backup)}</span>
-              <span className="flex-1">{d.kindsBackup[backup.kind]}</span>
-              <span>{formatBytes(backup.bytes ?? 0)}</span>
+            <li key={backup.name} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1">
+              <span className="whitespace-nowrap text-fg">{when(backup)}</span>
+              <span className="flex-1 whitespace-nowrap">{d.kindsBackup[backup.kind]}</span>
+              <span className="whitespace-nowrap">{formatBytes(backup.bytes ?? 0)}</span>
               {asking === backup.name ? (
-                <span className="flex items-center gap-2 font-sans">
+                // On a line of its own under the backup: the row's details stay readable
+                <span className="flex basis-full items-center justify-end gap-2 font-sans">
                   <span className="text-fg">{d.restoreConfirm(when(backup))}</span>
                   <Button
                     variant="hardware"

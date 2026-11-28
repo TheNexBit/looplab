@@ -28,6 +28,12 @@ const channel = (value: number) =>
 
 const toHex = ({ r, g, b }: Rgb) => `#${channel(r)}${channel(g)}${channel(b)}`;
 
+/** "#fa2" or "#FFAA22" → "#ffaa22" (the only form a colour input takes); `null` if not hex. */
+export function fullHex(hex: string): string | null {
+  const rgb = parseHex(hex);
+  return rgb ? toHex(rgb) : null;
+}
+
 /** `hex` see-through: `alpha` 0..1, as `rgb(r g b / a)`. */
 export function withAlpha(hex: string, alpha: number): string {
   const rgb = parseHex(hex) ?? { r: 0, g: 0, b: 0 };

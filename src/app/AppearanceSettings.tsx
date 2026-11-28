@@ -16,7 +16,7 @@ import {
   UI_SCALE,
 } from "@/lib/appearance";
 import { cn } from "@/lib/cn";
-import { isHex } from "@/lib/color";
+import { fullHex } from "@/lib/color";
 import { formatPercent } from "@/lib/format";
 import { THEMES, type ThemeId } from "@/lib/theme";
 import { useAppearanceStore } from "@/stores/appearance";
@@ -54,12 +54,10 @@ const THEME_VARIABLE: Record<CustomColor, string> = {
   bar: "--color-bar",
 };
 
-/** The colour now on screen for `color`, as hex for the system colour picker. */
+/** The colour now on screen for `color`, as the 6-digit hex the system colour picker takes. */
 function shownColor(color: CustomColor): string {
-  const value = getComputedStyle(document.documentElement)
-    .getPropertyValue(THEME_VARIABLE[color])
-    .trim();
-  return isHex(value) ? value : "#ffffff";
+  const value = getComputedStyle(document.documentElement).getPropertyValue(THEME_VARIABLE[color]);
+  return fullHex(value) ?? "#ffffff";
 }
 
 /**
@@ -155,7 +153,7 @@ function ColorRow({ color }: { color: CustomColor }) {
           <input
             type="color"
             aria-label={`${name}: ${a.otherColor}`}
-            value={picked ?? shownColor(color)}
+            value={(picked && fullHex(picked)) ?? shownColor(color)}
             onChange={(event) => setColor(color, event.target.value)}
             className="absolute inset-0 cursor-pointer opacity-0"
           />

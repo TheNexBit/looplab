@@ -14,6 +14,9 @@ import { startScoreExtras } from "./scoreExtras";
 import { useKeptScroll } from "./useKeptScroll";
 import { useWheelZoom } from "./useWheelZoom";
 
+/** Narrowest page at zoom 1 (CSS px): a title and a few bars side by side. */
+const MIN_PAGE_PX = 480;
+
 /** Pointer travel (CSS px) under which a press is a click, not a drag. */
 const DRAG_PX = 4;
 
@@ -216,6 +219,9 @@ export function ScoreView({ link }: { link: ProjectScore }) {
     >
       <div
         className="relative min-h-full cursor-pointer select-none"
+        // alphaTab lays the page out to this width and never wraps a title: below it the page
+        // scrolls sideways instead, so nothing ends up out of reach at a high zoom
+        style={{ minWidth: MIN_PAGE_PX * link.zoom }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
