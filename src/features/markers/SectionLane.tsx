@@ -142,7 +142,7 @@ export function SectionLane() {
   return (
     <section
       ref={laneRef}
-      className="relative h-6 shrink-0 cursor-crosshair overflow-hidden rounded-control bg-well"
+      className="relative h-6 min-w-0 flex-1 cursor-crosshair overflow-hidden rounded-control bg-well"
       aria-label={m.sections}
       title={m.laneHint}
     >

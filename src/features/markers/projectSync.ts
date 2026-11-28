@@ -15,6 +15,7 @@ import { useRecentStore } from "@/stores/recent";
 import { useSavedLoopsStore } from "@/stores/savedLoops";
 import { useScoreStore } from "@/stores/score";
 import { useSettingsStore } from "@/stores/settings";
+import { useSoundChangesStore } from "@/stores/soundChanges";
 import { useStemsStore } from "@/stores/stems";
 import { useViewStore } from "@/stores/view";
 import { fromFile, type ProjectData, toFile } from "./projectFile";
@@ -33,6 +34,7 @@ function snapshot(): ProjectData {
     loop: { start, end, enabled, leadIn, gap },
     loops: useSavedLoopsStore.getState().loops,
     playlist: usePlaylistStore.getState().steps,
+    soundChanges: useSoundChangesStore.getState().changes,
     // Rounded: a position a hair different is not worth a save
     position: Math.round(currentPosition() * 100) / 100,
     ...tempoSnapshot(),
@@ -83,6 +85,7 @@ function apply(data: ProjectData) {
   player.setPitch(data.semitones, data.cents);
   useEqStore.getState().setSettings(data.eq);
   useEqStore.getState().setChannels(data.channels);
+  useSoundChangesStore.getState().replace(data.soundChanges);
   useStemsStore.getState().replace(data.stemMix);
   restoreStemFiles(data.stemFiles);
   useScoreStore.getState().restore(data.score, data.otherScores);
@@ -293,6 +296,7 @@ export function syncProject(): () => void {
       if (state.markers !== previous.markers || state.sections !== previous.sections) schedule();
     }),
     useLoopStore.subscribe(schedule),
+    useSoundChangesStore.subscribe(schedule),
     useSavedLoopsStore.subscribe(schedule),
     usePlaylistStore.subscribe((state, previous) => {
       if (state.steps !== previous.steps) schedule();

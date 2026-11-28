@@ -60,6 +60,18 @@ pub struct Section {
     pub memo: String,
 }
 
+/// A change of sound along the song: at `time` the destination gets one of its sounds (MIDI
+/// messages). Both are the ids of the UI's MIDI preferences, where ports and programs live.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SoundChange {
+    pub id: String,
+    /// Seconds
+    pub time: f64,
+    pub destination: String,
+    pub sound: String,
+}
+
 /// A loop kept under a name, to come back to it later.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -241,6 +253,8 @@ pub struct Project {
     pub loops: Vec<SavedLoop>,
     /// Practice playlist: saved loops in order, each played a number of times
     pub playlist: Vec<PlaylistStep>,
+    /// Where the sound of a plug-in or device changes (empty in older files)
+    pub sound_changes: Vec<SoundChange>,
     /// Seconds: where the playhead was, so reopening the track goes back there
     pub position: f64,
     /// Tempo of the track in beats per minute; `None` until the user sets it
@@ -288,6 +302,7 @@ impl Default for Project {
             loop_: ProjectLoop::default(),
             loops: Vec::new(),
             playlist: Vec::new(),
+            sound_changes: Vec::new(),
             position: 0.0,
             bpm: None,
             beat_offset: None,
@@ -649,6 +664,12 @@ pub(crate) mod tests {
             playlist: vec![PlaylistStep {
                 loop_id: "l1".into(),
                 repeats: 4,
+            }],
+            sound_changes: vec![SoundChange {
+                id: "c1".into(),
+                time: 12.0,
+                destination: "d1".into(),
+                sound: "s1".into(),
             }],
             position: 42.5,
             bpm: Some(96.0),

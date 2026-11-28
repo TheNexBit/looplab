@@ -4,16 +4,20 @@
 //! couple of seconds. Messages that can trigger an action (a note pressed, a controller
 //! pushed past half way, a program change) go to the UI as `MidiTrigger` events; the UI
 //! decides which action they run. It works with Looplab in the background too.
+//!
+//! The same watch tells the UI which outputs are connected (`MidiOutputs`), and messages
+//! Looplab itself just sent, coming back through a loopback port, are left out.
 
 use std::collections::HashMap;
 use std::time::Duration;
 
 use midir::{MidiInput, MidiInputConnection};
 use serde::{Deserialize, Serialize};
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
-const CLIENT: &str = "Looplab";
+use crate::midi_out::{CLIENT, MidiOut, MidiOutputs};
+
 const RESCAN: Duration = Duration::from_secs(2);
 /// Controllers (pedals send CC 64, 67…) trigger when they cross the middle going up.
 const CC_THRESHOLD: u8 = 64;
@@ -35,27 +39,32 @@ pub struct MidiTrigger {
     pub channel: u8,
     /// Note, controller or program number
     pub number: u8,
+    /// Velocity of the note or value of the controller; 0 for a program change
+    pub value: u8,
 }
 
 /// Turns raw MIDI bytes into a trigger; `cc` remembers controller values to find rising edges.
 fn parse(bytes: &[u8], cc: &mut [u8; 16 * 128]) -> Option<MidiTrigger> {
     let (&status, data) = bytes.split_first()?;
     let channel = status & 0x0F;
-    let trigger = |kind, number| MidiTrigger {
+    let trigger = |kind, number, value| MidiTrigger {
         kind,
         channel: channel + 1,
         number,
+        value,
     };
     match (status & 0xF0, data) {
         // Note on with velocity 0 is a note off
-        (0x90, [note, velocity, ..]) if *velocity > 0 => Some(trigger(MidiKind::Note, *note)),
+        (0x90, [note, velocity, ..]) if *velocity > 0 => {
+            Some(trigger(MidiKind::Note, *note, *velocity))
+        }
         (0xB0, [controller, value, ..]) => {
             let slot = &mut cc[usize::from(channel) * 128 + usize::from(*controller & 0x7F)];
             let rising = *slot < CC_THRESHOLD && *value >= CC_THRESHOLD;
             *slot = *value;
-            rising.then(|| trigger(MidiKind::Cc, *controller))
+            rising.then(|| trigger(MidiKind::Cc, *controller, *value))
         }
-        (0xC0, [program, ..]) => Some(trigger(MidiKind::Program, *program)),
+        (0xC0, [program, ..]) => Some(trigger(MidiKind::Program, *program, 0)),
         _ => None,
     }
 }
@@ -64,7 +73,18 @@ fn parse(bytes: &[u8], cc: &mut [u8; 16 * 128]) -> Option<MidiTrigger> {
 pub fn spawn_midi_listener(app: AppHandle) {
     std::thread::spawn(move || {
         let mut open: HashMap<String, MidiInputConnection<[u8; 16 * 128]>> = HashMap::new();
+        let mut outputs: Option<Vec<String>> = None;
         loop {
+            // Outputs plugged in or out: the UI's list follows, stale connections are closed
+            let present = MidiOut::ports();
+            if outputs.as_ref() != Some(&present) {
+                app.state::<MidiOut>().keep_only(&present);
+                let _ = MidiOutputs {
+                    ports: present.clone(),
+                }
+                .emit(&app);
+                outputs = Some(present);
+            }
             let Ok(scanner) = MidiInput::new(CLIENT) else {
                 std::thread::sleep(RESCAN);
                 continue;
@@ -91,6 +111,9 @@ pub fn spawn_midi_listener(app: AppHandle) {
                     &port,
                     "looplab-input",
                     move |_, bytes, cc| {
+                        if app.state::<MidiOut>().is_echo(bytes) {
+                            return;
+                        }
                         if let Some(trigger) = parse(bytes, cc) {
                             let _ = trigger.emit(&app);
                         }
@@ -122,7 +145,8 @@ mod tests {
             vec![MidiTrigger {
                 kind: MidiKind::Note,
                 channel: 1,
-                number: 60
+                number: 60,
+                value: 100
             }]
         );
     }

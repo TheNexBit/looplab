@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { forgetAllBut, readPrefs, readStored, startStorage, writeStored } from "./storage";
+import {
+  forgetAllBut,
+  readPrefs,
+  readStored,
+  startStorage,
+  writeStored,
+  saved as written,
+} from "./storage";
 
 const saved: [string, string | null][] = [];
 beforeEach(() => {
@@ -21,16 +28,40 @@ describe("stored preferences", () => {
     expect(readPrefs("number", { a: 1 })).toEqual({ a: 1 });
   });
 
-  it("sends only real changes to the library", () => {
+  it("sends only real changes to the library", async () => {
     writeStored("number", 300);
     writeStored("x", true);
     writeStored("x", true);
     writeStored("x", undefined);
     writeStored("x", undefined);
+    await written();
     expect(saved).toEqual([
       ["x", "true"],
       ["x", null],
     ]);
+  });
+
+  it("quick changes of one preference reach the library in their order", async () => {
+    // The library answers the first write late, as when its threads are busy
+    const arrived: string[] = [];
+    startStorage({}, (_key, json) => {
+      const slow = arrived.length === 0 && json === "1";
+      return new Promise<void>((done) =>
+        setTimeout(
+          () => {
+            arrived.push(json ?? "null");
+            done();
+          },
+          slow ? 20 : 0,
+        ),
+      );
+    });
+    writeStored("wheel", 1);
+    writeStored("wheel", 2);
+    writeStored("other", 9);
+    await written();
+    expect(arrived.filter((json) => json !== "9")).toEqual(["1", "2"]);
+    expect(arrived).toContain("9");
   });
 
   it("a factory reset forgets every preference but those kept, in the library too", async () => {

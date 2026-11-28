@@ -25,6 +25,9 @@ const store = () => useFileStemsStore.getState();
 /** With more lanes than this, each is low: name, keys and knob on one row. */
 export const COMPACT_LANES = 3;
 
+/** Width class of the column of lane heads: one row per lane (name, S, M, knob) needs more. */
+export const stemHeadWidth = (lanes: number) => (lanes > COMPACT_LANES ? "w-64" : "w-44");
+
 /** The colour of lane `index`: the section palette, as the lanes of a DAW. */
 export const laneColor = (index: number) => sectionColor(index);
 
@@ -70,8 +73,7 @@ export function StemLaneHeads({ ruler }: { ruler: number }) {
     <div
       className={cn(
         "well flex shrink-0 flex-col overflow-hidden rounded-panel",
-        // One row per lane with name, S, M and the level knob: a little wider
-        compact ? "w-64" : "w-44",
+        stemHeadWidth(lanes.length),
       )}
     >
       {/* Level with the ruler of the waveform beside it */}

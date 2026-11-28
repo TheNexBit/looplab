@@ -6,7 +6,7 @@ import { applyUiScale } from "@/stores/appearance";
  * tracks, loops, markers, the diary and the backups live in the library, not in these
  * preferences, so they stay anyway.
  */
-const KEPT = new Set(["looplab.metronomeLibrary"]);
+const KEPT = new Set(["looplab.metronomeLibrary", "looplab.midiOut"]);
 
 /**
  * Back to the factory state (docs/VALORI-DI-FABBRICA.md): settings, look, keys, panel sizes

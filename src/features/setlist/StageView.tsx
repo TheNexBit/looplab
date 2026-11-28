@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
+import { StageSounds } from "@/features/midi/StageSounds";
 import { t } from "@/i18n";
 import type { SetlistSong_Serialize as Song } from "@/lib/bindings";
 import { cn } from "@/lib/cn";
@@ -278,6 +279,7 @@ export function StageView() {
               <span ref={clocks.sectionRef} className="font-semibold text-accent" />
               <span ref={clocks.nextSectionRef} className="text-fg-subtle" />
             </p>
+            {!missing && <StageSounds path={song.path} />}
             {song.notes && (
               // Long notes scroll in their own space: the clocks below always stay in view
               <p className="min-h-0 max-w-5xl overflow-y-auto text-[clamp(1.25rem,2.6vw,2.25rem)] leading-snug whitespace-pre-wrap text-fg-muted">

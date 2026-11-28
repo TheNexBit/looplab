@@ -1,8 +1,9 @@
-import { AudioWaveform } from "lucide-react";
+import { AudioWaveform, Rows3 } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { PanelTitle } from "@/components/ui/PanelTitle";
 import { ResizeHandle } from "@/components/ui/ResizeHandle";
 import { SectionLane } from "@/features/markers/SectionLane";
+import { SoundLane } from "@/features/midi/SoundLane";
 import { NoteView } from "@/features/notes/NoteView";
 import { TrackLevel } from "@/features/player/Levels";
 import { COMPACT_LANES, StemsBar } from "@/features/stems/StemLanes";
@@ -16,6 +17,8 @@ import { usePlayerStore } from "@/stores/player";
 import { useSettingsStore } from "@/stores/settings";
 import { useWavesStore } from "@/stores/waves";
 import { DetailView } from "./DetailView";
+import { LaneHead } from "./LaneHead";
+import { useLaneGutter } from "./laneGutter";
 import { Overview } from "./Overview";
 
 const toggleOverview = () => {
@@ -77,6 +80,7 @@ export function WaveformPanel() {
       : chosenHeight;
   const overviewHeight = useAppearanceStore((s) => s.overviewHeight);
   const hasNeighbour = useWavesStore((s) => s.neighbour !== null);
+  const gutter = useLaneGutter();
   const panelRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLDivElement>(null);
   const detailShown = () => detailRef.current?.offsetHeight ?? detailHeight;
@@ -134,7 +138,18 @@ export function WaveformPanel() {
           />
         </div>
       )}
-      <SectionLane />
+      {/* With lane heads (stems, sound changes) every lane leaves the same column at the left */}
+      <div className="flex shrink-0 gap-1">
+        {gutter && (
+          <LaneHead
+            width={gutter}
+            icon={<Rows3 className="size-3 shrink-0 text-accent" aria-hidden />}
+            name={t.markers.sections}
+          />
+        )}
+        <SectionLane />
+      </div>
+      {gutter && <SoundLane width={gutter} />}
       <div
         ref={detailRef}
         className="flex flex-1 flex-col gap-0.5"

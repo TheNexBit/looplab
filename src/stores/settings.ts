@@ -71,6 +71,8 @@ export interface Settings {
   scoreDark: boolean;
   /** The overview strip with the whole track above the sections; off leaves a thin strip to reopen it */
   showOverview: boolean;
+  /** The lane of sound changes on one row for all the destinations a song uses */
+  soundLaneFolded: boolean;
   /** What is folded in the lesson Home: course folders, and folder + newline + module name */
   lessonFolds: string[];
   /** Lessons of the Home showing their files (by lesson id) */
@@ -224,6 +226,7 @@ export const SETTINGS_DEFAULTS: Settings = {
   scoreNeck: false,
   scoreDark: false,
   showOverview: true,
+  soundLaneFolded: false,
   lessonFolds: [],
   pdfBarsAccepted: [],
   lessonFilesOpen: [],
