@@ -12,10 +12,16 @@ Ogni versione ha un'etichetta git `vX.Y.Z` sul commit che la chiude.
 
 ## Non ancora uscita
 
+## 0.35.1 — 2026-11-28
+
+Correzioni dopo la 0.35.0, collaudate sulla versione compilata (registro
+`docs/collaudo/2026-11-28_build-0.35.1.md`).
+
 ### Aggiunto
 
 - **Ogni brano si riapre com'era stato lasciato**: lo zoom e lo scorrimento della forma d'onda e il punto della tab o
-  del PDF in cui si leggeva. Finché non si preme Play la vista resta lì invece di saltare al cursore.
+  del PDF in cui si leggeva (salvato appena si smette di scorrere, anche tornando alla Home). Finché non si preme Play
+  la vista resta lì invece di saltare al cursore.
 
 ### Corretto
 
@@ -27,6 +33,13 @@ Ogni versione ha un'etichetta git `vX.Y.Z` sul commit che la chiude.
 - **Il cursore della tab non corre più avanti a velocità ridotta**: lo scorrimento tra una nota e l'altra dura
   quanto la nota alla velocità reale (#14).
 - **La bandierina del tempo vicino all'inizio o alla fine del brano** non esce più dal bordo (#15).
+- **Colori dei PDF in CMYK** (PDF pronti per la stampa) resi con il profilo colore vero, non approssimati.
+- **Nomi lunghi tagliati in mezzo** nelle Lezioni e in «Aperti di recente»: la parte finale («Lick 04», «03.mp4»)
+  resta sempre visibile, così lezioni simili si distinguono.
+- **Tab Guitar Pro a zoom alto in un pannello stretto**: la pagina scorre di lato invece di tagliare il titolo fuori
+  portata.
+- Un PDF senza pentagrammi dice che le pagine girano con la musica, invece di «Trovata 1 battuta».
+- La conferma del ripristino di un backup va su una riga sua: data, tipo e dimensione non vanno più a capo.
 - Aprendo un altro brano, la posizione di quello lasciato poteva essere salvata a 0 durante il caricamento.
 - Se un PDF non si apre o qualcosa viene bloccato dalla regola di sicurezza, il motivo finisce nel registro errori
   (Impostazioni → Dati), invece di sparire.
