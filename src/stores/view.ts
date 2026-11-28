@@ -68,6 +68,8 @@ interface ViewState extends ViewWindow {
   toggleWhole: () => void;
   /** A new track: the first 30 seconds, or the whole track with `whole` */
   reset: (duration: number, whole?: boolean) => void;
+  /** A view saved with the track, shown at once (kept inside the track). */
+  restore: (view: ViewWindow) => void;
   /** The track length changed (it finished loading): keeps the zoom and position */
   setDuration: (duration: number) => void;
   zoom: (factor: number, anchor: number) => void;
@@ -125,6 +127,10 @@ export const useViewStore = create<ViewState>((set, get) => {
     reset: (duration, whole = false) => {
       const view = clampView({ start: 0, span: whole ? duration : DEFAULT_SPAN }, duration);
       set({ duration, ...view, target: view, manualUntil: 0, beforeWhole: null });
+    },
+    restore: (view) => {
+      jump(view);
+      set({ beforeWhole: null });
     },
     setDuration: (duration) => {
       const before = get();

@@ -305,7 +305,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     applyStatus: (status) => {
       if (status.loops !== get().loops) set({ loops: status.loops });
       const state = get();
-      if (!state.track || performance.now() < state.holdUntil) return;
+      // While another file loads the engine already reports that one (at 0): taken as where
+      // the open track is, it would be saved over its project as the place it was left at
+      if (!state.track || state.load.kind === "loading" || performance.now() < state.holdUntil) {
+        return;
+      }
       if (status.deviceLost) {
         if (state.load.kind !== "error") fail({ kind: "audioDevice", detail: "device lost" });
         set({ playing: false });

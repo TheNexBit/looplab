@@ -84,6 +84,14 @@ pub struct PlaylistStep {
     pub repeats: u32,
 }
 
+/// Visible window of the detailed waveform, in seconds of the track.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProjectView {
+    pub start: f64,
+    pub span: f64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ProjectLoop {
@@ -191,6 +199,18 @@ pub struct ProjectScore {
     /// them); empty until found
     #[serde(default)]
     pub pdf_bars: Vec<PdfBar>,
+    /// Where the view was scrolled when last shown; `None` in older files
+    #[serde(default)]
+    pub scroll: Option<ScoreScroll>,
+}
+
+/// How far a score view is scrolled, as a share (0..1) of its full height and width, so it
+/// comes back to the same place at another panel size.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ScoreScroll {
+    pub top: f64,
+    pub left: f64,
 }
 
 /// A bar on a page of a PDF score: a box in 0..1 of the page.
@@ -243,6 +263,9 @@ pub struct Project {
     pub playlist: Vec<PlaylistStep>,
     /// Seconds: where the playhead was, so reopening the track goes back there
     pub position: f64,
+    /// The part of the track the detailed waveform showed (zoom and scroll), so reopening it
+    /// finds the same view; `None` in older files and before the first save
+    pub view: Option<ProjectView>,
     /// Tempo of the track in beats per minute; `None` until the user sets it
     pub bpm: Option<f64>,
     /// Seconds: a moment on the first beat of a bar, where the beat grid lines up
@@ -289,6 +312,7 @@ impl Default for Project {
             loops: Vec::new(),
             playlist: Vec::new(),
             position: 0.0,
+            view: None,
             bpm: None,
             beat_offset: None,
             beats_per_bar: 4,
@@ -651,6 +675,10 @@ pub(crate) mod tests {
                 repeats: 4,
             }],
             position: 42.5,
+            view: Some(ProjectView {
+                start: 30.0,
+                span: 12.5,
+            }),
             bpm: Some(96.0),
             beat_offset: Some(0.42),
             beats_per_bar: 7,

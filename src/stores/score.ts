@@ -27,6 +27,14 @@ export interface ProjectScore {
   sync: SyncPoint[];
   /** PDF only: its bars, in reading order (found once, then as the user fixed them) */
   pdfBars: PdfBar[];
+  /** Where the view was scrolled when last shown (shares of its size); null if never saved */
+  scroll: ScoreScroll | null;
+}
+
+/** How far a score view is scrolled, as a share (0..1) of its full height and width. */
+export interface ScoreScroll {
+  top: number;
+  left: number;
 }
 
 /** A bar on a page of a PDF: a box in 0..1 of the page (0-based page). */
@@ -138,6 +146,33 @@ interface ScoreState extends Prefs {
   toggleShown: () => void;
 }
 
+/** The score view on screen, asked where it is scrolled when saving (not on every pixel). */
+let scrollReader: { file: string; read: () => ScoreScroll } | null = null;
+/**
+ * Where the last view was left when it went away: the panel closes while the next song loads,
+ * before the song being left is saved. Forgotten once a song's project is applied.
+ */
+let scrollLeft: { file: string; scroll: ScoreScroll } | null = null;
+
+/** Called by the view showing `file`; returns the function that lets go. */
+export function setScrollReader(file: string, read: () => ScoreScroll): () => void {
+  const reader = { file, read };
+  scrollReader = reader;
+  return () => {
+    if (scrollReader !== reader) return;
+    scrollReader = null;
+    scrollLeft = { file, scroll: read() };
+  };
+}
+
+/** `link` with where its view is scrolled now (or was left), when that is known. */
+export function withScroll(link: ProjectScore | null): ProjectScore | null {
+  if (!link) return link;
+  if (scrollReader?.file === link.file) return { ...link, scroll: scrollReader.read() };
+  if (scrollLeft?.file === link.file) return { ...link, scroll: scrollLeft.scroll };
+  return link;
+}
+
 const samePlace = (a: SyncPoint, b: SyncPoint) =>
   a.bar === b.bar && a.occurrence === b.occurrence && Math.abs(a.position - b.position) < 1e-6;
 
@@ -164,7 +199,8 @@ export const useScoreStore = create<ScoreState>((set, get) => {
     asking: false,
     notice: null,
 
-    restore: (link, shelf = []) =>
+    restore: (link, shelf = []) => {
+      scrollLeft = null;
       set({
         asking: false,
         notice: null,
@@ -177,7 +213,8 @@ export const useScoreStore = create<ScoreState>((set, get) => {
         tracks: [],
         fileSync: [],
         barCount: 0,
-      }),
+      });
+    },
 
     fail: (error) => {
       // With a score on screen it stays: the problem shows as a notice over it
@@ -208,7 +245,7 @@ export const useScoreStore = create<ScoreState>((set, get) => {
         return;
       }
       const { file, name, kind } = result.data;
-      const previous = get().link;
+      const previous = withScroll(get().link);
       // Same file again: keep its sync and view
       if (previous?.file === file) {
         set({ asking: false });
@@ -231,6 +268,7 @@ export const useScoreStore = create<ScoreState>((set, get) => {
           zoom: SCORE_ZOOM.default,
           sync: [],
           pdfBars: [],
+          scroll: null,
         },
         shelf: previous ? [previous, ...others] : others,
         status: "loading",
@@ -244,7 +282,8 @@ export const useScoreStore = create<ScoreState>((set, get) => {
     },
 
     swapTo: (file) => {
-      const { link, shelf } = get();
+      const { shelf } = get();
+      const link = withScroll(get().link);
       const kept = shelf.find((score) => score.file === file);
       if (!kept || link?.file === file) return;
       const others = shelf.filter((score) => score.file !== file);
@@ -263,7 +302,8 @@ export const useScoreStore = create<ScoreState>((set, get) => {
 
     // The tab taken away is kept on the shelf: linking it again finds its sync
     unlink: () => {
-      const { link, shelf } = get();
+      const { shelf } = get();
+      const link = withScroll(get().link);
       set({
         link: null,
         shelf: link ? [link, ...shelf.filter((score) => score.file !== link.file)] : shelf,

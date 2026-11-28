@@ -19,6 +19,7 @@ const score = (file: string, synced: boolean): ProjectScore => ({
   zoom: 1,
   sync: synced ? [{ bar: 0, occurrence: 0, position: 0, time: 1 }] : [],
   pdfBars: [],
+  scroll: null,
 });
 
 describe("tabs kept on the shelf", () => {
@@ -63,5 +64,22 @@ describe("finding a PDF's bars again", () => {
     useScoreStore.getState().restore(score("g", true), []);
     useScoreStore.getState().findPdfBarsAgain();
     expect(useScoreStore.getState().link?.sync).toHaveLength(1);
+  });
+});
+
+describe("where a tab view was scrolled", () => {
+  it("goes on the shelf with the tab, read from the view on screen", async () => {
+    const { setScrollReader, withScroll } = await import("./score");
+    useScoreStore.getState().restore(score("a", false), [score("b", false)]);
+    const stop = setScrollReader("a", () => ({ top: 0.4, left: 0 }));
+    expect(withScroll(score("b", false))?.scroll).toBeNull();
+    useScoreStore.getState().swapTo("b");
+    expect(useScoreStore.getState().shelf[0]?.scroll).toEqual({ top: 0.4, left: 0 });
+    // The view gone (the panel closes while the next song loads): its place is still known
+    stop();
+    expect(withScroll(score("a", false))?.scroll).toEqual({ top: 0.4, left: 0 });
+    // until a song's project is applied
+    useScoreStore.getState().restore(score("c", false));
+    expect(withScroll(score("a", false))?.scroll).toBeNull();
   });
 });

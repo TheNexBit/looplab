@@ -145,3 +145,14 @@ describe("whole track on screen", () => {
     expect(useViewStore.getState().target).toEqual({ start: 100, span: 30 });
   });
 });
+
+describe("view saved with the track", () => {
+  it("comes back at once, kept inside the track", () => {
+    useViewStore.getState().reset(240);
+    useViewStore.getState().restore({ start: 105, span: 9 });
+    expect(useViewStore.getState()).toMatchObject({ start: 105, span: 9 });
+    expect(useViewStore.getState().target).toEqual({ start: 105, span: 9 });
+    useViewStore.getState().restore({ start: 235, span: 20 });
+    expect(useViewStore.getState()).toMatchObject({ start: 220, span: 20 });
+  });
+});

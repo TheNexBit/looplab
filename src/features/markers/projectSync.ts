@@ -13,7 +13,7 @@ import { usePlaylistStore } from "@/stores/playlist";
 import { usePracticeStore } from "@/stores/practice";
 import { useRecentStore } from "@/stores/recent";
 import { useSavedLoopsStore } from "@/stores/savedLoops";
-import { useScoreStore } from "@/stores/score";
+import { useScoreStore, withScroll } from "@/stores/score";
 import { useSettingsStore } from "@/stores/settings";
 import { useStemsStore } from "@/stores/stems";
 import { useViewStore } from "@/stores/view";
@@ -35,6 +35,7 @@ function snapshot(): ProjectData {
     playlist: usePlaylistStore.getState().steps,
     // Rounded: a position a hair different is not worth a save
     position: Math.round(currentPosition() * 100) / 100,
+    view: viewSnapshot(),
     ...tempoSnapshot(),
     speed,
     semitones,
@@ -43,9 +44,17 @@ function snapshot(): ProjectData {
     channels,
     stemMix: useStemsStore.getState().channels,
     stemFiles: projectStems(useFileStemsStore.getState()),
-    score: useScoreStore.getState().link,
+    score: withScroll(useScoreStore.getState().link),
     otherScores: useScoreStore.getState().shelf,
   };
+}
+
+/** Where the detailed waveform is heading (the end of a zoom still gliding), rounded likewise. */
+function viewSnapshot(): ProjectData["view"] {
+  const { target, duration } = useViewStore.getState();
+  if (duration <= 0) return null;
+  const round = (seconds: number) => Math.round(seconds * 100) / 100;
+  return { start: round(target.start), span: round(target.span) };
 }
 
 /** The tempo map, and its first marker (or the draft) in the fields older versions read. */
@@ -86,7 +95,7 @@ function apply(data: ProjectData) {
   useStemsStore.getState().replace(data.stemMix);
   restoreStemFiles(data.stemFiles);
   useScoreStore.getState().restore(data.score, data.otherScores);
-  resume(data.position);
+  resume(data.position, data.view);
 }
 
 /**
@@ -124,15 +133,20 @@ function restoreStemFiles(saved: ProjectData["stemFiles"]) {
   void open.open(track, paths, saved);
 }
 
-/** Back to where the playhead was when the track was last closed (unless near its end). */
-function resume(position: number) {
+/**
+ * Back to where the playhead was when the track was last closed (unless near its end), with
+ * the waveform zoomed and scrolled as it was left.
+ */
+function resume(position: number, view: ProjectData["view"]) {
   const duration = usePlayerStore.getState().track?.duration ?? 0;
-  if (!useSettingsStore.getState().resumePosition || position <= 0 || position > duration - 1) {
-    return;
+  if (!useSettingsStore.getState().resumePosition) return;
+  const atPlace = position > 0 && position <= duration - 1;
+  if (atPlace) usePlayerStore.getState().seek(position);
+  const waveform = useViewStore.getState();
+  if (view) waveform.restore(view);
+  else if (atPlace && (position < waveform.start || position > waveform.start + waveform.span)) {
+    waveform.centerOn(position);
   }
-  usePlayerStore.getState().seek(position);
-  const view = useViewStore.getState();
-  if (position < view.start || position > view.start + view.span) view.centerOn(position);
 }
 
 /** Only the parts shared by the files of a take (and the practice speed): pitch, mix and place stay. */

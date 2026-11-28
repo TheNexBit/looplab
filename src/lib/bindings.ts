@@ -1024,6 +1024,8 @@ export type ProjectScore_Deserialize = {
 	 *  them); empty until found
 	 */
 	pdfBars?: PdfBar[],
+	/**  Where the view was scrolled when last shown; `None` in older files */
+	scroll?: ScoreScroll_Deserialize | null,
 };
 
 /**  The score linked to a track: the file in the library's `spartiti` folder and how it is shown. */
@@ -1047,6 +1049,23 @@ export type ProjectScore_Serialize = {
 	 *  them); empty until found
 	 */
 	pdfBars: PdfBar[],
+	/**  Where the view was scrolled when last shown; `None` in older files */
+	scroll: ScoreScroll_Serialize | null,
+};
+
+/**  Visible window of the detailed waveform, in seconds of the track. */
+export type ProjectView = ProjectView_Serialize | ProjectView_Deserialize;
+
+/**  Visible window of the detailed waveform, in seconds of the track. */
+export type ProjectView_Deserialize = {
+	start?: number | null,
+	span?: number | null,
+};
+
+/**  Visible window of the detailed waveform, in seconds of the track. */
+export type ProjectView_Serialize = {
+	start: number | null,
+	span: number | null,
 };
 
 /**
@@ -1064,6 +1083,11 @@ export type Project_Deserialize = {
 	playlist?: PlaylistStep[],
 	/**  Seconds: where the playhead was, so reopening the track goes back there */
 	position?: number | null,
+	/**
+	 *  The part of the track the detailed waveform showed (zoom and scroll), so reopening it
+	 *  finds the same view; `None` in older files and before the first save
+	 */
+	view?: ProjectView_Deserialize | null,
 	/**  Tempo of the track in beats per minute; `None` until the user sets it */
 	bpm?: number | null,
 	/**  Seconds: a moment on the first beat of a bar, where the beat grid lines up */
@@ -1127,6 +1151,11 @@ export type Project_Serialize = {
 	playlist: PlaylistStep[],
 	/**  Seconds: where the playhead was, so reopening the track goes back there */
 	position: number | null,
+	/**
+	 *  The part of the track the detailed waveform showed (zoom and scroll), so reopening it
+	 *  finds the same view; `None` in older files and before the first save
+	 */
+	view: ProjectView_Serialize | null,
 	/**  Tempo of the track in beats per minute; `None` until the user sets it */
 	bpm: number | null,
 	/**  Seconds: a moment on the first beat of a bar, where the beat grid lines up */
@@ -1279,6 +1308,30 @@ export type ScoreNote = {
 	midi: number | null,
 	/**  0..1 */
 	velocity: number | null,
+};
+
+/**
+ *  How far a score view is scrolled, as a share (0..1) of its full height and width, so it
+ *  comes back to the same place at another panel size.
+ */
+export type ScoreScroll = ScoreScroll_Serialize | ScoreScroll_Deserialize;
+
+/**
+ *  How far a score view is scrolled, as a share (0..1) of its full height and width, so it
+ *  comes back to the same place at another panel size.
+ */
+export type ScoreScroll_Deserialize = {
+	top?: number | null,
+	left?: number | null,
+};
+
+/**
+ *  How far a score view is scrolled, as a share (0..1) of its full height and width, so it
+ *  comes back to the same place at another panel size.
+ */
+export type ScoreScroll_Serialize = {
+	top: number | null,
+	left: number | null,
 };
 
 /**  Which staves of the score are drawn. */

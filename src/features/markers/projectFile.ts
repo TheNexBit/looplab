@@ -18,6 +18,8 @@ export interface ProjectData {
   playlist: PlaylistStepData[];
   /** Seconds: where the playhead was */
   position: number;
+  /** The part of the track the detailed waveform showed (zoom and scroll); null if never saved */
+  view: { start: number; span: number } | null;
   bpm: number | null;
   beatOffset: number | null;
   beatsPerBar: number;
@@ -69,6 +71,7 @@ export function fromFile(file: Project_Serialize, duration = 0): ProjectData {
       .filter((l) => l.end > l.start),
     playlist: (file.playlist ?? []).filter((step) => step.repeats > 0),
     position: Math.max(0, num(file.position, 0)),
+    view: viewOf(file.view),
     bpm: typeof file.bpm === "number" && file.bpm > 0 ? file.bpm : null,
     beatOffset: typeof file.beatOffset === "number" ? file.beatOffset : null,
     beatsPerBar: file.beatsPerBar > 0 ? file.beatsPerBar : BEATS_PER_BAR.default,
@@ -89,6 +92,13 @@ export function fromFile(file: Project_Serialize, duration = 0): ProjectData {
     // Older files have none; a damaged entry is left out
     otherScores: (file.otherScores ?? []).flatMap((score) => scoreOf(score) ?? []),
   };
+}
+
+/** A saved waveform view, or null when missing or damaged. */
+function viewOf(view: Project_Serialize["view"]): ProjectData["view"] {
+  const start = num(view?.start, Number.NaN);
+  const span = num(view?.span, Number.NaN);
+  return start >= 0 && span > 0 ? { start, span } : null;
 }
 
 /** A score of a file, with every number guaranteed and broken sync points left out. */
@@ -114,6 +124,12 @@ function scoreOf(score: Project_Serialize["score"]): ProjectScore | null {
         h: num(b.h, 0),
       }))
       .filter((b) => b.x >= 0 && b.y >= 0 && b.w > 0 && b.h > 0),
+    scroll: score.scroll
+      ? {
+          top: Math.min(1, Math.max(0, num(score.scroll.top, 0))),
+          left: Math.min(1, Math.max(0, num(score.scroll.left, 0))),
+        }
+      : null,
   };
 }
 

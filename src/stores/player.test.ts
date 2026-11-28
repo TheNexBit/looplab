@@ -123,3 +123,31 @@ describe("stop with «return to start point»", () => {
     expect(currentPosition()).toBeCloseTo(20);
   });
 });
+
+describe("engine reports while another file loads", () => {
+  it("keeps the open track's playhead (it is saved as where that track was left)", () => {
+    usePlayerStore.setState({
+      track: {
+        path: "a",
+        name: "a",
+        duration: 240,
+        sourceSampleRate: 48_000,
+        complete: true,
+        ready: 240,
+      },
+      playing: false,
+      anchorPosition: 150,
+      holdUntil: 0,
+      load: { kind: "loading", path: "b", progress: 0 },
+    });
+    usePlayerStore.getState().applyStatus({
+      position: 0,
+      playing: false,
+      loops: 0,
+      deviceLost: false,
+      metronomeRunning: false,
+      metronomePulses: 0,
+    });
+    expect(usePlayerStore.getState().anchorPosition).toBe(150);
+  });
+});
