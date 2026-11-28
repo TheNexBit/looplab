@@ -9,8 +9,8 @@ const resources = (folder: string) => new URL(`pdfjs/${folder}/`, document.baseU
 
 /**
  * Opens a PDF with everything pdf.js may need: the image decoders of scanned pages (JBIG2,
- * JPEG 2000), the standard fonts a PDF may name without embedding them, and the character
- * maps of CJK fonts. Without them such pages come out blank or fail to open.
+ * JPEG 2000), the standard fonts a PDF may name without embedding them, the character maps
+ * of CJK fonts and the CMYK colour profile. Without them such pages come out blank or fail to open.
  */
 export function openPdf(source: { url: string } | { data: Uint8Array }) {
   return pdfjs.getDocument({
@@ -19,6 +19,8 @@ export function openPdf(source: { url: string } | { data: Uint8Array }) {
     cMapPacked: true,
     standardFontDataUrl: resources("standard_fonts"),
     wasmUrl: resources("wasm"),
+    // CMYK colours (print-ready PDFs) through a real colour profile instead of a rough guess
+    iccUrl: resources("iccs"),
   });
 }
 

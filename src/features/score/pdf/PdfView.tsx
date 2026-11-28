@@ -204,8 +204,10 @@ export function PdfView({ link }: { link: ProjectScore }) {
         setAspects(shapes);
         setDoc(loaded);
       } catch (error) {
+        // A loading stopped because the view went (another song) is no failure
+        if (cancelled) return;
         void commands.logUiError("pdf", `open ${link.file}: ${String(error)}`);
-        if (!cancelled) store.setStatus("error", { kind: "corruptFile", detail: "pdf" });
+        store.setStatus("error", { kind: "corruptFile", detail: "pdf" });
       }
     })();
     return () => {
@@ -229,11 +231,14 @@ export function PdfView({ link }: { link: ProjectScore }) {
         );
         if (!cancelled) {
           useScoreStore.getState().setPdfBars(found);
-          useScoreStore.getState().setInfo(t.score.barsFound(found.length));
+          const pagesOnly = found.every((bar) => bar.w === 1 && bar.h === 1);
+          useScoreStore
+            .getState()
+            .setInfo(pagesOnly ? t.score.noStaves : t.score.barsFound(found.length));
         }
       } catch (error) {
-        void commands.logUiError("pdf", `find bars: ${String(error)}`);
         if (!cancelled) {
+          void commands.logUiError("pdf", `find bars: ${String(error)}`);
           useScoreStore.getState().setStatus("error", { kind: "corruptFile", detail: "pdf" });
         }
       } finally {

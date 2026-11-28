@@ -47,25 +47,33 @@ export async function guitarProBars(path: string): Promise<number | null> {
  */
 export async function isReadable(file: string): Promise<boolean> {
   const bytes = await scoreBytes(file);
-  if (!bytes) return false;
-  if (file.toLowerCase().endsWith(".pdf")) return isReadablePdf(bytes);
+  if (!bytes) return refused(file, "cannot be read");
+  if (file.toLowerCase().endsWith(".pdf")) return isReadablePdf(file, bytes);
   try {
     const { importer } = await import("@coderline/alphatab");
-    return importer.ScoreLoader.loadScoreFromBytes(bytes).masterBars.length > 0;
-  } catch {
-    return false;
+    if (importer.ScoreLoader.loadScoreFromBytes(bytes).masterBars.length > 0) return true;
+    return refused(file, "no bars");
+  } catch (error) {
+    return refused(file, String(error));
   }
 }
 
 /** True if pdf.js opens the PDF and it has at least one page (pdf.js loaded on demand). */
-async function isReadablePdf(bytes: Uint8Array): Promise<boolean> {
+async function isReadablePdf(file: string, bytes: Uint8Array): Promise<boolean> {
   const { openPdf } = await import("./pdf/pdfjs");
   const task = openPdf({ data: bytes });
   try {
-    return (await task.promise).numPages > 0;
-  } catch {
-    return false;
+    if ((await task.promise).numPages > 0) return true;
+    return refused(file, "no pages");
+  } catch (error) {
+    return refused(file, String(error));
   } finally {
     void task.destroy();
   }
+}
+
+/** A score not linked: the user sees why on screen, the error log keeps the cause. */
+function refused(file: string, reason: string): false {
+  void commands.logUiError("score", `not linked ${file}: ${reason}`);
+  return false;
 }

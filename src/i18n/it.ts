@@ -1144,6 +1144,7 @@ export const it = {
     barsAccept: "Va bene così",
     barsFound: (n: number) =>
       n === 1 ? "Trovata 1 battuta nel PDF" : `Trovate ${n} battute nel PDF`,
+    noStaves: "Nessun pentagramma nel PDF: le pagine girano con la musica, una alla volta",
     pdfBarCount: (n: number) => (n === 1 ? "Il PDF ha 1 battuta" : `Il PDF ha ${n} battute`),
     barsAcceptHint: "Non avvisare più per questo PDF con queste battute",
     clickHint: "Clic su una nota: salta lì · Trascina sulle note: loop",

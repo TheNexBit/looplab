@@ -1133,6 +1133,7 @@ export const en = {
       `The PDF has ${pdf} bars, the tab “${name}” has ${gp}: the score may not follow the music well.`,
     barsAccept: "It's fine",
     barsFound: (n: number) => (n === 1 ? "Found 1 bar in the PDF" : `Found ${n} bars in the PDF`),
+    noStaves: "No staves in the PDF: the pages turn with the music, one at a time",
     pdfBarCount: (n: number) => (n === 1 ? "The PDF has 1 bar" : `The PDF has ${n} bars`),
     barsAcceptHint: "Stop warning about this PDF with these bars",
     clickHint: "Click a note: jump there · Drag over notes: loop",

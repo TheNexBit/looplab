@@ -9,7 +9,7 @@ import { defineConfig, type Plugin } from "vite";
 
 /** pdf.js's own resources: character maps, standard fonts, image decoders (WebAssembly). */
 const PDFJS = fileURLToPath(new URL("./node_modules/pdfjs-dist/", import.meta.url));
-const PDFJS_FOLDERS = ["cmaps", "standard_fonts", "wasm"];
+const PDFJS_FOLDERS = ["cmaps", "standard_fonts", "wasm", "iccs"];
 const PDFJS_TYPES: Record<string, string> = {
   ".wasm": "application/wasm",
   ".js": "text/javascript",
