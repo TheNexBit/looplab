@@ -110,6 +110,15 @@ export function useKeptScroll(
       scroller.addEventListener(name, handler, { passive: true });
     }
     scroller.addEventListener("scroll", onScroll, { passive: true });
+    // A jump of the playhead while stopped (Home, a click on the waveform or a bar) is the
+    // user's too: the view following it to the cursor becomes the place kept. Not while the
+    // saved place is still being put back (the song opening seeks to where it was left)
+    const stopSeeks = usePlayerStore.subscribe((now, before) => {
+      if (now.playing || now.anchorPosition === before.anchorPosition) return;
+      const kept = state.current;
+      const restoring = kept.saved !== null && (!kept.applied || performance.now() < kept.until);
+      if (!restoring) byHand();
+    });
     // The page laid out again (a wider or narrower panel, the Home opening over it): once it
     // has settled, the view goes back to the place kept, not to the same pixels of a page
     // grown or shrunk, nor where the view jumped by itself meanwhile
@@ -129,6 +138,7 @@ export function useKeptScroll(
       () => place.current.last ?? place.current.start ?? { top: 0, left: 0 },
     );
     return () => {
+      stopSeeks();
       sizes.disconnect();
       clearTimeout(relayout);
       clearTimeout(settle);

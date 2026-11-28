@@ -129,7 +129,7 @@ export class ScoreEngine extends BarSync {
 
   constructor(
     element: HTMLElement,
-    scroller: HTMLElement,
+    private readonly scroller: HTMLElement,
     view: ProjectScore,
     private readonly host: ScoreHost,
     private readonly events: ScoreEvents,
@@ -420,10 +420,26 @@ export class ScoreEngine extends BarSync {
   follow(seconds: number) {
     const timeline = this.timeline;
     if (!timeline || seconds === this.lastSent) return;
+    const before = this.lastSent;
     this.lastSent = seconds;
     // Past the score's end the cursor rests on its last beat (alphaTab would start over)
     const end = timeline.seconds(timeline.endTick) - 0.005;
     this.output.updatePosition(Math.min(seconds, end) * 1000);
+    // Stopped, alphaTab never scrolls: a jump (Home, a click on the waveform) brings the
+    // cursor into sight, as the PDF view does. Only when it is out of sight
+    if (!this.host.playing() && !Number.isNaN(before)) {
+      // Two frames: alphaTab places its cursor in a frame of its own
+      requestAnimationFrame(() => requestAnimationFrame(() => this.showCursor()));
+    }
+  }
+
+  /** Scrolls to the cursor when it is out of the view (following on, place not held). */
+  private showCursor() {
+    if (this.destroyed || this.view.follow === "off" || this.host.holdScroll()) return;
+    const cursor = this.scroller.querySelector(".at-cursor-beat")?.getBoundingClientRect();
+    const view = this.scroller.getBoundingClientRect();
+    if (!cursor || (cursor.top >= view.top && cursor.bottom <= view.bottom)) return;
+    this.api.scrollToCursor();
   }
 
   /**
