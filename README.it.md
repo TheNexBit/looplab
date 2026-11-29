@@ -38,6 +38,7 @@ niente abbonamenti, niente internet.
 | 🎸 **Solo e base come stems**   | Apri più file come corsie, allineate dal suono. «Ascolta» passa dall'una all'altra mentre suona; S, M e volume su ogni corsia.            |
 | 🥁 **Tracce separate**          | Separa voce, chitarra, basso, batteria e piano da qualsiasi brano, elaborato sul tuo PC.                                                  |
 | 🎤 **Setlist e Live mode**      | Prepara la scaletta del concerto, prova i cambi e suona il set sulla Stage view a tutto schermo, anche con il pedale voltapagina.         |
+| 🎛️ **Cambi di suono MIDI**      | Programma lungo il brano i cambi di suono di plug-in e pedaliere: partono a tempo mentre suoni, anche dopo un salto o un loop.            |
 | 🎓 **I tuoi corsi in un posto** | Aggiungi la cartella di un corso: ogni lezione si apre pronta con video, inquadrature, base e tab. Segna cosa hai fatto e cosa ripassare. |
 | ⏱️ **Metronomo serio**          | Click che segue la mappa del tempo del brano, count-in, suddivisioni, accenti ed esercizi ritmici.                                        |
 | 🔒 **Tutto resta tuo**          | Loop, marker e appunti stanno in una libreria locale con backup automatici.                                                               |
@@ -49,11 +50,15 @@ Pensato come un DAW: tasti con la spia, manopole, scorciatoie e pedali MIDI. Nie
 <table>
   <tr>
     <td width="50%"><a href="site/shots/01-studio.webp"><img src="site/shots/01-studio.webp" alt="Studio di un passaggio: tab sincronizzata, sezioni colorate, loop verde all'80%"></a><br><b>Studio del passaggio</b> — tab, sezioni e loop all'80%</td>
-    <td width="50%"><a href="site/shots/06-stage.webp"><img src="site/shots/06-stage.webp" alt="Live mode: titolo grande, tonalità, sezione in corso, tempo che resta e brano successivo"></a><br><b>Sul palco</b> — Live mode, leggibile da lontano</td>
+    <td width="50%"><a href="site/shots/06-stage.webp"><img src="site/shots/06-stage.webp" alt="Live mode: titolo grande, tonalità, sezione in corso, tempo che resta e brano successivo"></a><br><b>Sul palco</b> — Live mode con il suono attuale, leggibile da lontano</td>
   </tr>
   <tr>
     <td width="50%"><a href="site/shots/04-home.webp"><img src="site/shots/04-home.webp" alt="La Home con il corso, i moduli e le lezioni fatte o da ripassare"></a><br><b>I tuoi corsi</b> — moduli, lezioni fatte e da ripassare</td>
     <td width="50%"><a href="site/shots/05-setlist.webp"><img src="site/shots/05-setlist.webp" alt="Una setlist per un concerto con data, locale, durata e brani"></a><br><b>Setlist</b> — data, locale, durate, pause e note</td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="site/shots/08-midi.webp"><img src="site/shots/08-midi.webp" alt="La corsia dei cambi di suono sotto le sezioni, una riga per l'ampli e una per i pedali"></a><br><b>Cambi di suono</b> — una bandierina per cambio, mandati mentre suoni</td>
+    <td width="50%"><a href="site/shots/09-midi-settings.webp"><img src="site/shots/09-midi-settings.webp" alt="Impostazioni, MIDI: una destinazione con sette suoni con nome e colore"></a><br><b>I tuoi suoni</b> — con nome e colore, imparati dal pedale</td>
   </tr>
 </table>
 

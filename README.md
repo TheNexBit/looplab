@@ -38,6 +38,7 @@ account, no subscription, no internet needed.
 | 🎸 **Solo and backing as stems** | Open several files as lanes, lined up by their sound. «Listen» switches between them while it plays; S, M and volume on every lane.    |
 | 🥁 **Stem separation**           | Split vocals, guitar, bass, drums and piano out of any song, processed locally on your PC.                                             |
 | 🎤 **Setlist & Live mode**       | Build the set for your gig, rehearse the changeovers, then play it on a full-screen Stage view, page-turner pedal included.            |
+| 🎛️ **MIDI sound changes**        | Program the sound changes of your plug-ins and pedals along the song: sent on time while you play, even after a jump or a loop.        |
 | 🎓 **Your courses in one place** | Add a course folder: every lesson opens ready, with video, camera angles, backing track and tab. Track what's done and what to review. |
 | ⏱️ **A serious metronome**       | A click that follows the song's tempo map, count-in, subdivisions, accents and rhythm drills.                                          |
 | 🔒 **Everything stays yours**    | Loops, markers and notes live in a local library with automatic backups.                                                               |
@@ -49,11 +50,15 @@ Built like a DAW: lit buttons, knobs, keyboard shortcuts and MIDI pedals, nothin
 <table>
   <tr>
     <td width="50%"><a href="site/shots/01-studio.webp"><img src="site/shots/01-studio.webp" alt="Practising a passage: synced tab, coloured sections, green loop at 80% speed"></a><br><b>Practise the passage</b> — tab, sections and a loop at 80%</td>
-    <td width="50%"><a href="site/shots/06-stage.webp"><img src="site/shots/06-stage.webp" alt="Live mode: big title, key, current section, time left and the next song"></a><br><b>On stage</b> — Live mode, readable from across the room</td>
+    <td width="50%"><a href="site/shots/06-stage.webp"><img src="site/shots/06-stage.webp" alt="Live mode: big title, key, current section, time left and the next song"></a><br><b>On stage</b> — Live mode with the current sound, readable from across the room</td>
   </tr>
   <tr>
     <td width="50%"><a href="site/shots/04-home.webp"><img src="site/shots/04-home.webp" alt="The Home with a course, its modules and lessons marked done or to review"></a><br><b>Your courses</b> — modules, lessons done and to review</td>
     <td width="50%"><a href="site/shots/05-setlist.webp"><img src="site/shots/05-setlist.webp" alt="A setlist for a gig with date, venue, length and songs"></a><br><b>Setlist</b> — date, venue, lengths, breaks and notes</td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="site/shots/08-midi.webp"><img src="site/shots/08-midi.webp" alt="The sound changes lane under the sections, one row for the amp and one for the pedals"></a><br><b>Sound changes</b> — one flag per change, sent while you play</td>
+    <td width="50%"><a href="site/shots/09-midi-settings.webp"><img src="site/shots/09-midi-settings.webp" alt="Settings, MIDI: a destination with seven named, coloured sounds"></a><br><b>Your sounds</b> — named, coloured, learned from your pedal</td>
   </tr>
 </table>
 
