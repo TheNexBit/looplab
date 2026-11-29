@@ -45,3 +45,10 @@ function Invoke-Step([string]$Title, [scriptblock]$Command) {
         exit 1
     }
 }
+
+# Releases beyond the last ones of each product go, here and in every project (environment
+# tool in D:\tools\ambiente, same limit for all). Called at the end of the builds.
+function Remove-OldReleases {
+    $tidy = 'D:\tools\ambiente\scripts\powershell\pulisci.ps1'
+    if (Test-Path $tidy) { pwsh -NoProfile -File $tidy -SoloRelease }
+}

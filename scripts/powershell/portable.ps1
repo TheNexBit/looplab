@@ -20,6 +20,7 @@ $configFile = New-ReleaseConfig $false
 Invoke-Step "Build $version" { npx tauri build --no-bundle --config $configFile }
 
 $zip = New-PortableZip $version
+Remove-OldReleases
 Write-Host "`nVersione portable pronta:" -ForegroundColor Green
 Write-Host "  $zip"
 Start-Process explorer.exe "/select,`"$zip`""

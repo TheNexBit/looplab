@@ -49,6 +49,7 @@ $latest = [ordered]@{
 }
 $latest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $nsis 'latest.json')
 $zip = New-PortableZip $version
+Remove-OldReleases
 
 Write-Host "`nBuild completata in $nsis :" -ForegroundColor Green
 Get-ChildItem $nsis -Filter "*$version*" | ForEach-Object { "  $($_.Name)" }
