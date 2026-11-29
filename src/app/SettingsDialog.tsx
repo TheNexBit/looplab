@@ -18,10 +18,11 @@ import {
   useSettingsStore,
 } from "@/stores/settings";
 
-import { useUiStore } from "@/stores/ui";
+import { type SettingsTab, useUiStore } from "@/stores/ui";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { DataSettings } from "./DataSettings";
 import { KeysSettings } from "./KeysSettings";
+import { MidiSettings } from "./MidiSettings";
 import { SettingGroup, SettingRow } from "./SettingLayout";
 
 const s = t.settings;
@@ -190,24 +191,27 @@ function FactoryReset() {
   );
 }
 
+/** Every tab with its name, in the order shown: a new `SettingsTab` must be named here. */
+const TABS: Record<SettingsTab, string> = {
+  general: s.general,
+  waveform: s.waveform,
+  appearance: s.appearance.title,
+  keys: s.keys,
+  midi: t.midi.title,
+  data: s.data.title,
+};
+
 export function SettingsDialog() {
   const open = useUiStore((state) => state.dialog === "settings");
   const close = useUiStore((state) => state.closeDialog);
+  const tab = useUiStore((state) => state.settingsTab);
   const resetSome = useSettingsStore((state) => state.resetSome);
 
   return (
     <Dialog open={open} onClose={close} title={s.title} className="w-[min(46rem,calc(100vw-2rem))]">
-      <Tabs.Root defaultValue="general">
+      <Tabs.Root key={tab} defaultValue={tab}>
         <Tabs.List className="flex gap-0.5 border-b border-edge px-4 pt-3 pb-2">
-          {(
-            [
-              ["general", s.general],
-              ["waveform", s.waveform],
-              ["appearance", s.appearance.title],
-              ["keys", s.keys],
-              ["data", s.data.title],
-            ] as const
-          ).map(([value, label]) => (
+          {Object.entries(TABS).map(([value, label]) => (
             <Tabs.Trigger key={value} value={value} className={`${tabTrigger} px-3`}>
               {label}
             </Tabs.Trigger>
@@ -221,6 +225,9 @@ export function SettingsDialog() {
         </Tabs.Content>
         <Tabs.Content value="keys" className={pane}>
           <KeysSettings />
+        </Tabs.Content>
+        <Tabs.Content value="midi" className={pane}>
+          <MidiSettings />
         </Tabs.Content>
         <Tabs.Content value="general" className={`${pane} px-4 pb-4`}>
           <SettingGroup rows title={s.behaviour}>

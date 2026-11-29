@@ -4,6 +4,7 @@ import { t } from "@/i18n";
 import { commands, events, type MediaKeyKind, type MidiTrigger } from "@/lib/bindings";
 import type { ShortcutId } from "@/lib/shortcuts";
 import { type MidiSignature, useKeymapStore } from "@/stores/keymap";
+import { useMidiOutStore } from "@/stores/midiOut";
 import { useSettingsStore } from "@/stores/settings";
 
 const midiSignature = ({ kind, channel, number }: MidiTrigger): MidiSignature =>
@@ -38,6 +39,8 @@ const MEDIA_ACTIONS: Record<MediaKeyKind, ShortcutId> = {
  */
 export function startRemoteControl(): () => void {
   const onMidi = events.midiTrigger.listen(({ payload }) => {
+    // A sound being taught takes the message: it must not also run a pedal action
+    if (useMidiOutStore.getState().learned(payload)) return;
     const signature = midiSignature(payload);
     const keymap = useKeymapStore.getState();
     if (keymap.learning) {

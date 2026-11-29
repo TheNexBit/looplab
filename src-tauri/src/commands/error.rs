@@ -42,6 +42,10 @@ pub enum ErrorKind {
     ScoreTooLarge,
     /// The library's copy of a linked score is gone
     ScoreMissing,
+    /// The MIDI output a message was meant for is not connected
+    MidiPortMissing,
+    /// A MIDI output is there but did not take the message
+    MidiSendFailed,
     Internal,
 }
 

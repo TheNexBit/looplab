@@ -5,6 +5,7 @@ import { TempoFlags } from "@/features/markers/TempoFlags";
 import { SyncFlags } from "@/features/score/SyncFlags";
 import { StemLaneHeads } from "@/features/stems/StemLanes";
 import { t } from "@/i18n";
+import { cn } from "@/lib/cn";
 import { themeColor } from "@/lib/theme";
 import { useAnimationFrame } from "@/lib/useAnimationFrame";
 import { laneHeard, useFileStemsStore } from "@/stores/fileStems";
@@ -17,6 +18,7 @@ import { useViewStore } from "@/stores/view";
 import { drawBeatGrid, drawRuler, drawWaveform } from "./draw";
 import { attachWaveformGestures } from "./gestures";
 import { LoopOverlay, placeLoopOverlay } from "./LoopOverlay";
+import { useLaneGutter } from "./laneGutter";
 import { useCanvas } from "./useCanvas";
 
 const RULER_CSS = 20;
@@ -47,6 +49,7 @@ export function DetailView() {
   const centerLine = useSettingsStore((s) => s.centerLine && s.waveStyle !== "half");
   // Stems from files: one band per lane (the centre line would cross them)
   const stemLanes = useFileStemsStore((s) => s.lanes.length > 1);
+  const gutter = useLaneGutter();
   const containerRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
   const loopRef = useRef<HTMLDivElement>(null);
@@ -199,6 +202,10 @@ export function DetailView() {
     // Stems from files: the lane heads stand in their own column, the waveform stays free
     <div className="flex min-h-0 flex-1 gap-1">
       <StemLaneHeads ruler={RULER_CSS} />
+      {/* Heads of other lanes only (sound changes): the waveform leaves their column too */}
+      {gutter && !stemLanes && (
+        <div aria-hidden className={cn("well shrink-0 rounded-panel", gutter)} />
+      )}
       <div
         ref={containerRef}
         className="well relative min-h-0 min-w-0 flex-1 cursor-pointer overflow-hidden rounded-panel"

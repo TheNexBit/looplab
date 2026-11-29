@@ -1268,6 +1268,69 @@ separazione non partivano per chi scaricava Looplab, con un avviso che citava gl
   poi la funzione parte da sola; Annulla ferma anche il download.
 - Sviluppo: `LOOPLAB_NO_DEV_MODELS=1` nasconde i modelli di `src-tauri\models` per provare il download.
 
+## 36. Cambi suono MIDI sulla timeline ✅ (versione 0.36.0)
+
+Richiesta dell'utente (25/11/2026), sul modello della corsia «Ext Control» di SongMaster Pro: programmare lungo il
+brano i cambi di suono (program change) da mandare ai plug-in e ai dispositivi. Fatta nel worktree
+`D:\sandbox\looplab-midi`, provata dall'utente nella sua portatile e unita a main il 29/11/2026 come fase 36.
+
+Scelte: i suoni hanno un nome («Crunch»), non un numero; le destinazioni hanno un nome, i brani usano quello;
+niente valori da digitare («Impara» dal pedale, − e +); il suono giusto arriva anche dopo un salto o un loop
+(«chase»); l'invio parte dal lato Rust, non dall'interfaccia.
+
+1. **Uscita MIDI e destinazioni** ✅ (da provare dall'utente) — Impostazioni → MIDI: destinazioni con nome, porta,
+   canale, spia «collegata», tasto «Prova» (cambio programma 1–128). `src-tauri/src/midi_out.rs`: le porte si
+   aprono al primo invio e si riaprono da sole dopo uno scollegamento; `MidiMessage` (programma con banco,
+   controller, nota). Un messaggio appena inviato che torna da una porta loopback (loopMIDI) non aziona più i
+   pedali: l'ascolto lo riconosce come eco (250 ms). Evento `MidiOutputs` quando cambiano le porte. Le
+   destinazioni restano dopo i «valori di fabbrica». Non provato dal vero: l'eco con una porta loopback (sul PC
+   di sviluppo non ce n'è una; coperto dai test).
+2. **Suoni** ✅ (da provare dall'utente) — ogni destinazione ha i suoi suoni con nome e colore («Clean»,
+   «Crunch»): programma 1–128, banco facoltativo, controller (CC) in più mandati insieme. «Impara»: si preme il
+   tasto e poi il pedale o il controller, il numero arriva da solo (`MidiTrigger` porta ora anche il valore).
+   «Prova» manda subito il suono. Anticipo per destinazione (0–500 ms) per i plug-in lenti a caricare.
+3. **Corsia «Cambi di suono»** ✅ (da provare dall'utente) — sotto le sezioni, allineata alla forma d'onda, una riga
+   per destinazione; compare quando esiste almeno un suono. Ogni cambio vale fino al successivo della sua riga.
+   Tasto destro in un punto vuoto o «+» (al cursore) per aggiungere; trascinare per spostare (con la calamita);
+   doppio clic per provarlo; tasto destro per cambiare suono o eliminarlo; «Togli tutti i cambi»; Annulla/Ripeti.
+   Salvati nel progetto del brano (`soundChanges`). Un cambio messo dove la destinazione ne ha già uno lo
+   sostituisce. Il suono di partenza è un cambio a 0:00.
+4. **Invio durante la riproduzione** ✅ (da provare dall'utente) — `src-tauri/src/midi_cues.rs`: un filo in Rust
+   legge il playhead del motore ogni 2 ms e manda i cambi quando vengono superati, anche con la finestra in
+   secondo piano. Dopo Play, un salto, un loop che riparte o un altro brano fa il «chase»: ogni destinazione
+   riceve il suono valido in quel punto, solo se è diverso da quello che ha già. Una spia sulla riga lampeggia a
+   ogni invio (verde; ambra se la porta non c'è). Misurato nell'app: invii a 5,00 e 10,00 s per cambi a 5 e 10 s;
+   con anticipo 200 ms a velocità 50% l'invio parte a 4,90 s. Live mode: i cambi arrivano col progetto di ogni
+   brano della setlist (non provato dal vero).
+5. **Porta «Looplab» senza loopMIDI** ✖ (scartata dall'utente il 26/11/2026) — servirebbe il «Windows MIDI
+   Services SDK Runtime and Tools» di Microsoft, da installare anche su ogni PC che usa Looplab (non è nel
+   catalogo winget). Si resta su loopMIDI, che funziona: non riproporre.
+6. **Suono in Stage view** ✅ (26/11/2026, da provare dall'utente) — sotto la sezione corrente, per ogni
+   destinazione con cambi nel brano: il suono attivo nel suo colore e «poi Lead tra 0:08» (tempo reale, alla
+   velocità Live). `features/midi/StageSounds.tsx`, `soundsAt` in `features/midi/cues.ts`.
+
+Ridisegno del 26/11/2026 (da provare dall'utente), dopo il confronto con i marker di Reaper, Cubase e Ableton, i
+MIDI cue di MultiTracks Playback e le liste patch di MainStage e BandHelper:
+
+- **Corsia a bandierine** — la corsia si confondeva con le sezioni (due file di blocchi uguali). Ora ogni cambio è
+  una bandierina sul suo punto, con una riga sottile fin dove il suono resta attivo; le sezioni restano blocchi
+  pieni. Ogni riga ha l'intestazione a sinistra (nome della destinazione, spia di invio, «+») e anche le sezioni
+  hanno la loro. Tutte le corsie e la forma d'onda lasciano la stessa colonna a sinistra
+  (`features/waveform/laneGutter.ts`, `LaneHead.tsx`): con le stems da file le sezioni ora sono allineate alla
+  forma d'onda (prima erano sfalsate). Il punto vuoto della riga è sempre cliccabile, quindi «Aggiungi qui» sta
+  solo lì; il tasto destro sulla bandierina offre Prova, Cambia suono, Elimina.
+- **Tabella dei suoni** — ogni suono occupava due righe e con molti suoni la finestra non bastava. Ora una riga
+  per suono (colore, nome, Programma, Banco, CC, Impara, Prova, «⋯» con Duplica ed Elimina); i controller si
+  aprono sotto la riga solo a richiesta o mentre il suono impara. Da 8 suoni: ricerca e secondo «Aggiungi suono»
+  in fondo; il suono nuovo viene portato in vista. La destinazione si comprime in una riga. In alto tre passi
+  numerati al posto del testo lungo, con il tasto da premere in evidenza.
+
+In più, trovato durante le prove: le preferenze cambiate in rapida successione potevano arrivare alla libreria in
+ordine sbagliato e lasciare un valore vecchio (i comandi girano su più fili). `lib/storage.ts` ora mette in fila
+le scritture della stessa chiave.
+
+Più avanti, da valutare: ospitare i plug-in VST3 dentro Looplab.
+
 ## Dopo la prima versione
 
 Da 0.35.0 (25/11/2026) i compiti aperti, le richieste degli utenti e i difetti «da perfezionare» stanno nelle

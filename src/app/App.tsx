@@ -12,6 +12,7 @@ import { syncProject } from "@/features/markers/projectSync";
 import { watchSnapHold } from "@/features/markers/snapHold";
 import { MetronomeView } from "@/features/metronome/MetronomeView";
 import { syncMetronome } from "@/features/metronome/metronomeEngine";
+import { syncMidiCues } from "@/features/midi/cues";
 import { syncWithEngine } from "@/features/player/syncEngine";
 import { TransportDock } from "@/features/player/TransportDock";
 import { startDiary } from "@/features/practice/diaryRecorder";
@@ -34,6 +35,7 @@ import { type AppInfo, commands, events } from "@/lib/bindings";
 import { useShortcuts } from "@/lib/useShortcuts";
 import { useLessonsStore } from "@/stores/lessons";
 import { useMetronomeStore } from "@/stores/metronome";
+import { startMidiOutputs } from "@/stores/midiOut";
 import { usePlayerStore } from "@/stores/player";
 import { useScoreStore } from "@/stores/score";
 import { saveSetlistsOnClose, useSetlistsStore } from "@/stores/setlists";
@@ -98,6 +100,8 @@ export function App() {
     const stopTrainer = startTrainer();
     const stopPlaylist = runPlaylist();
     const stopRemote = startRemoteControl();
+    const stopMidiOutputs = startMidiOutputs();
+    const stopMidiCues = syncMidiCues();
     const stopDiary = startDiary();
     const stopMetronome = syncMetronome();
     // Shift held suspends the magnet while dragging, as in Reaper
@@ -115,6 +119,8 @@ export function App() {
       stopTrainer();
       stopPlaylist();
       stopRemote();
+      stopMidiOutputs();
+      stopMidiCues();
       stopDiary();
       stopMetronome();
       stopSnapHold();

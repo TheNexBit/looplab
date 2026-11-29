@@ -12,6 +12,28 @@ Ogni versione ha un'etichetta git `vX.Y.Z` sul commit che la chiude.
 
 ## Non ancora uscita
 
+## 0.36.0 — 2026-11-29
+
+Fase 36: cambi di suono MIDI lungo il brano (dettagli in `docs/ROADMAP.md`). Contiene tutte le correzioni della
+0.35.1.
+
+### Aggiunto
+
+- **Destinazioni e suoni MIDI** (Impostazioni → MIDI): ogni plug-in o dispositivo ha un nome, una porta e un canale,
+  e i suoi suoni con nome e colore («Clean», «Crunch»): programma, banco e controller. «Impara» prende il numero dal
+  pedale, «Prova» manda subito il suono. Anticipo per i plug-in lenti a caricare.
+- **Corsia «Cambi di suono»** sotto le sezioni: una bandierina per ogni cambio, una riga per destinazione. Si
+  aggiunge col tasto destro o con «+», si sposta trascinando, si annulla con Ctrl+Z. Salvata nel progetto del brano.
+- **Invio durante la riproduzione**: i cambi partono dal motore audio al momento giusto, anche con la finestra in
+  secondo piano; dopo un salto, un loop o un altro brano ogni destinazione riceve il suono valido in quel punto.
+- **Suono in Stage view**: il suono attivo e il prossimo («poi Lead tra 0:08»).
+
+### Corretto
+
+- La rotella del mouse non cambia più i valori mentre si scorre un elenco.
+- Preferenze cambiate in rapida successione non lasciano più un valore vecchio.
+- Con le stems da file le sezioni sono allineate alla forma d'onda.
+
 ## 0.35.1 — 2026-11-28
 
 Correzioni dopo la 0.35.0, collaudate sulla versione compilata (registro

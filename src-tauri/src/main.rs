@@ -16,6 +16,8 @@ mod log;
 mod media;
 mod media_keys;
 mod midi;
+mod midi_cues;
+mod midi_out;
 mod models;
 mod paths;
 mod playback;
@@ -108,6 +110,8 @@ fn main() {
             log::init(&places.local, &app.package_info().version.to_string());
             // The library before any window: the UI reads its preferences from it at start
             app.manage(db::Library::start(places));
+            app.manage(midi_out::MidiOut::default());
+            app.manage(midi_cues::MidiCues::default());
             // The day's automatic backup now, and again whenever the day changes
             let handle = app.handle().clone();
             std::thread::spawn(move || {
@@ -126,6 +130,7 @@ fn main() {
             });
             playback::spawn_status_loop(app.handle().clone());
             midi::spawn_midi_listener(app.handle().clone());
+            midi_cues::spawn_cue_follower(app.handle().clone());
             Ok(())
         })
         .run(context)

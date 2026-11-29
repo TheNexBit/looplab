@@ -5,6 +5,7 @@ import { clamp } from "@/lib/time";
 
 export type SidePanelTab = "sections" | "eq" | "practice" | "stems" | "setlist";
 export type Dialog = "palette" | "settings" | "about" | "diary" | "export";
+export type SettingsTab = "general" | "waveform" | "appearance" | "keys" | "midi" | "data";
 
 /** Width of the side panel, in CSS pixels. */
 export const SIDE_PANEL_WIDTH = { min: 260, max: 560, default: 300 } as const;
@@ -38,6 +39,8 @@ interface UiState {
   sidePanelTab: SidePanelTab;
   /** The modal window on screen, if any */
   dialog: Dialog | null;
+  /** The tab the settings window opens on */
+  settingsTab: SettingsTab;
   /** What the export window starts with; null = the loop if there is one, else the track */
   exportSource: ExportSource | null;
   /** The window is the mini bar, always on top (`app/miniMode.ts` switches it) */
@@ -46,6 +49,8 @@ interface UiState {
   setSidePanelTab: (tab: SidePanelTab) => void;
   setSidePanelWidth: (width: number) => void;
   openDialog: (dialog: Dialog) => void;
+  /** The settings window, straight on one of its tabs. */
+  openSettings: (tab: SettingsTab) => void;
   closeDialog: () => void;
   openExport: (source?: ExportSource) => void;
 }
@@ -59,6 +64,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   sidePanelWidth: loadWidth(),
   sidePanelTab: loadTab(),
   dialog: null,
+  settingsTab: "general",
   exportSource: null,
   mini: false,
   toggleSidePanel: () => {
@@ -79,7 +85,8 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ sidePanelWidth });
     writeStored(WIDTH_KEY, sidePanelWidth);
   },
-  openDialog: (dialog) => set({ dialog }),
+  openDialog: (dialog) => set({ dialog, settingsTab: "general" }),
+  openSettings: (settingsTab) => set({ dialog: "settings", settingsTab }),
   closeDialog: () => set({ dialog: null }),
   openExport: (source) => set({ dialog: "export", exportSource: source ?? null }),
 }));

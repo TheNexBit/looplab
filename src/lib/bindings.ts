@@ -254,11 +254,19 @@ export const commands = {
 	saveSetlist: (setlist: Setlist_Deserialize) => typedError<Setlist_Serialize, AppError>(__TAURI_INVOKE("save_setlist", { setlist })),
 	/**  Deletes a setlist; its songs' files are not touched. */
 	deleteSetlist: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("delete_setlist", { id })),
+	/**  Names of the MIDI output ports connected now (the UI also gets `MidiOutputs` on changes). */
+	midiOutputs: () => __TAURI_INVOKE<string[]>("midi_outputs"),
+	/**  Sends `messages`, in order, to the output port called `port`. */
+	sendMidi: (port: string, messages: MidiMessage_Deserialize[]) => typedError<null, AppError>(__TAURI_INVOKE("send_midi", { port, messages })),
+	/**  The sound changes of the open song, replacing the ones before (see `midi_cues`). */
+	setMidiCues: (list: MidiCue_Deserialize[]) => __TAURI_INVOKE<void>("set_midi_cues", { list }),
 };
 
 /** Events */
 export const events = {
 	mediaKey: makeEvent<MediaKey, MediaKey>("media-key"),
+	midiCueSent: makeEvent<MidiCueSent, MidiCueSent>("midi-cue-sent"),
+	midiOutputs: makeEvent<MidiOutputs, MidiOutputs>("midi-outputs"),
 	midiTrigger: makeEvent<MidiTrigger, MidiTrigger>("midi-trigger"),
 	playbackStatus: makeEvent<PlaybackStatus_Serialize, PlaybackStatus_Deserialize>("playback-status"),
 	trackLoading: makeEvent<TrackLoading_Serialize, TrackLoading_Deserialize>("track-loading"),
@@ -525,7 +533,11 @@ export type ErrorKind = "fileNotFound" | "fileUnreadable" | "unsupportedFormat" 
 /**  A score file over the size limit (200 MB) */
 "scoreTooLarge" | 
 /**  The library's copy of a linked score is gone */
-"scoreMissing" | "internal";
+"scoreMissing" | 
+/**  The MIDI output a message was meant for is not connected */
+"midiPortMissing" | 
+/**  A MIDI output is there but did not take the message */
+"midiSendFailed" | "internal";
 
 export type Exercise = Exercise_Serialize | Exercise_Deserialize;
 
@@ -855,7 +867,59 @@ export type MetronomeRequest_Serialize = {
 	voice: CountVoice,
 };
 
+/**  One sound change of the open song. */
+export type MidiCue = MidiCue_Serialize | MidiCue_Deserialize;
+
+/**
+ *  A sound change just sent (or that could not be: its port is not there), for the lamp of
+ *  its row in the UI.
+ */
+export type MidiCueSent = {
+	destination: string,
+	ok: boolean,
+};
+
+/**  One sound change of the open song. */
+export type MidiCue_Deserialize = {
+	/**  Seconds of the track at which it is sent: its place, less the destination's lead */
+	at: number | null,
+	/**  The destination (any stable text): chasing keeps one current sound for each */
+	destination: string,
+	/**  Output port name */
+	port: string,
+	messages: MidiMessage_Deserialize[],
+};
+
+/**  One sound change of the open song. */
+export type MidiCue_Serialize = {
+	/**  Seconds of the track at which it is sent: its place, less the destination's lead */
+	at: number | null,
+	/**  The destination (any stable text): chasing keeps one current sound for each */
+	destination: string,
+	/**  Output port name */
+	port: string,
+	messages: MidiMessage_Serialize[],
+};
+
 export type MidiKind = "note" | "cc" | "program";
+
+/**  A message Looplab can send. Channels are 1..16, as written on devices. */
+export type MidiMessage = MidiMessage_Serialize | MidiMessage_Deserialize;
+
+/**  A message Looplab can send. Channels are 1..16, as written on devices. */
+export type MidiMessage_Deserialize = 
+/**  Program 0..127; with a bank (0..16383) its two bank select messages go first */
+{ kind: "program"; channel: number; program: number; bank?: number | null } | { kind: "cc"; channel: number; controller: number; value: number } | { kind: "noteOn"; channel: number; note: number; velocity: number } | { kind: "noteOff"; channel: number; note: number };
+
+/**  A message Looplab can send. Channels are 1..16, as written on devices. */
+export type MidiMessage_Serialize = 
+/**  Program 0..127; with a bank (0..16383) its two bank select messages go first */
+{ kind: "program"; channel: number; program: number; bank: number | null } | { kind: "cc"; channel: number; controller: number; value: number } | { kind: "noteOn"; channel: number; note: number; velocity: number } | { kind: "noteOff"; channel: number; note: number };
+
+/**  The output ports now present, sent to the UI whenever the list changes. */
+export type MidiOutputs = {
+	ports: string[],
+};
 
 /**  A MIDI message that can run an action. */
 export type MidiTrigger = {
@@ -864,6 +928,8 @@ export type MidiTrigger = {
 	channel: number,
 	/**  Note, controller or program number */
 	number: number,
+	/**  Velocity of the note or value of the controller; 0 for a program change */
+	value: number,
 };
 
 /**  A model the app can download. */
@@ -1084,6 +1150,8 @@ export type Project_Deserialize = {
 	loops?: SavedLoop_Deserialize[],
 	/**  Practice playlist: saved loops in order, each played a number of times */
 	playlist?: PlaylistStep[],
+	/**  Where the sound of a plug-in or device changes (empty in older files) */
+	soundChanges?: SoundChange[],
 	/**  Seconds: where the playhead was, so reopening the track goes back there */
 	position?: number | null,
 	/**
@@ -1152,6 +1220,8 @@ export type Project_Serialize = {
 	loops: SavedLoop_Serialize[],
 	/**  Practice playlist: saved loops in order, each played a number of times */
 	playlist: PlaylistStep[],
+	/**  Where the sound of a plug-in or device changes (empty in older files) */
+	soundChanges: SoundChange[],
 	/**  Seconds: where the playhead was, so reopening the track goes back there */
 	position: number | null,
 	/**
@@ -1515,6 +1585,18 @@ export type Setlist_Serialize = {
 export type SongFile = {
 	path: string,
 	exists: boolean,
+};
+
+/**
+ *  A change of sound along the song: at `time` the destination gets one of its sounds (MIDI
+ *  messages). Both are the ids of the UI's MIDI preferences, where ports and programs live.
+ */
+export type SoundChange = {
+	id: string,
+	/**  Seconds */
+	time: number | null,
+	destination: string,
+	sound: string,
 };
 
 /**  Which kind of click: accent, beat, subdivision or cross rhythm. */

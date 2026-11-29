@@ -256,6 +256,31 @@ UI (React, src/)  ──comandi tipizzati──▶  App Tauri (src-tauri/)  ─�
 - `src-tauri/src/midi.rs`: apre ogni ingresso MIDI (ricontrolla ogni 2 s) e manda `MidiTrigger` all'interfaccia;
   `src-tauri/src/media_keys.rs`: tasti multimediali di sistema (opzione) → evento `MediaKey`.
   `features/remote/remoteControl.ts` collega entrambi alle azioni di `shortcutHandlers`.
+- `src-tauri/src/midi_out.rs`: uscite MIDI (`MidiOut`, stato condiviso). Una porta si apre al primo invio e resta
+  aperta; se fallisce si chiude e si riprova una volta. Ricorda per 250 ms ciò che ha inviato: `is_echo` lo fa
+  scartare all'ascolto di `midi.rs` quando torna da una porta loopback. Lo stesso giro di `midi.rs` (ogni 2 s)
+  manda `MidiOutputs` quando le porte cambiano. Comandi `midi_outputs`, `send_midi` (`commands/midi.rs`).
+- `stores/midiOut.ts`: destinazioni MIDI (nome, porta, canale, anticipo) con i loro suoni (programma, banco,
+  controller; preferenza `looplab.midiOut`, tenuta anche dopo i valori di fabbrica), porte collegate, «Impara»
+  (`learned`, chiamato da `remoteControl.ts` prima delle azioni dei pedali) e spie degli invii;
+  `app/MidiSettings.tsx` è la scheda Impostazioni → MIDI. `stores/ui.ts` tiene la scheda da mostrare
+  (`settingsTab`): `openSettings("midi")` apre le Impostazioni direttamente lì (voce «Gestisci» della corsia).
+- Cambi di suono del brano: `stores/soundChanges.ts` (tempo, destinazione, suono; nel progetto come
+  `soundChanges`, in Annulla tramite `stores/history.ts`); `features/midi/SoundLane.tsx` è la corsia sotto le
+  sezioni, una riga solo per le destinazioni usate nel brano (`usedDestinations` in `cues.ts`), una riga sola
+  «Cambi di suono» quando non ne usa nessuna, tutte su una riga con l'impostazione `soundLaneFolded`; i suoi menu
+  offrono le altre destinazioni come sottomenu. `features/midi/cues.ts` li traduce in
+  `MidiCue` (porta e messaggi già risolti, anticipo × velocità) e li passa a Rust con `set_midi_cues` a ogni
+  modifica. `features/midi/StageSounds.tsx` mostra in Stage view il suono attuale e il prossimo di ogni
+  destinazione (`soundsAt` in `cues.ts`).
+- Colonna delle intestazioni a sinistra delle corsie del tempo: `features/waveform/laneGutter.ts`
+  (`useLaneGutter`) ne dà la larghezza, uguale per sezioni, cambi di suono e vista dettagliata, così i tempi
+  restano allineati; `features/waveform/LaneHead.tsx` è l'intestazione di una corsia (icona, nome, i suoi tasti).
+- `lib/storage.ts` mette in coda le scritture di una stessa preferenza: ognuna aspetta la precedente, così due
+  cambi rapidi dello stesso valore non arrivano alla libreria in ordine inverso.
+- `src-tauri/src/midi_cues.rs`: `Follower` segue il playhead (2 ms in riproduzione, 25 ms da fermo) e manda i cue
+  superati; se il playhead non è semplicemente andato avanti (salto, loop, Play, nuovi cue) manda a ogni
+  destinazione il suono valido lì, se diverso dall'ultimo inviato. Evento `MidiCueSent` per la spia della riga.
 - `src-tauri/src/diary.rs` + `features/practice/diaryRecorder.ts`: tempo di pratica per brano e giorno;
   `diaryStats.ts` fa i conti per la scheda Pratica e la finestra del diario.
 - Griglia del tempo: `practice.ts` (`currentGrid`), `tempo.ts` (battiti), `draw.ts` (`drawBeatGrid`), `snap.ts`.

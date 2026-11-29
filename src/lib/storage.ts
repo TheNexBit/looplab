@@ -12,14 +12,28 @@ let values = new Map<string, string>();
 let persist: Persist = () => {};
 /** Writes sent to the library and not confirmed yet (`saved` waits for them). */
 const pending = new Set<Promise<unknown>>();
+/**
+ * The last write of each key still on its way. The library takes commands on several threads:
+ * two quick changes of one key (a wheel turned over a value) could land the other way round
+ * and leave the older value. Each write of a key waits for the one before it.
+ */
+const last = new Map<string, Promise<unknown>>();
 
 /** Called once at start with the stored values and how to save a change. */
 export function startStorage(stored: Record<string, string>, save: Persist) {
   values = new Map(Object.entries(stored));
+  last.clear();
   persist = (key, json) => {
-    const write = Promise.resolve(save(key, json)).catch(() => {});
+    // Sent at once, unless a write of the same key is still on its way
+    const before = last.get(key);
+    const sent = before ? before.then(() => save(key, json)) : Promise.resolve(save(key, json));
+    const write = sent.catch(() => {});
     pending.add(write);
-    void write.finally(() => pending.delete(write));
+    last.set(key, write);
+    void write.finally(() => {
+      pending.delete(write);
+      if (last.get(key) === write) last.delete(key);
+    });
     return write;
   };
 }

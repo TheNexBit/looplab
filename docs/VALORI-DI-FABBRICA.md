@@ -46,6 +46,7 @@ finestra `create_main` (`src-tauri/src/window.rs`), tasti `shortcuts` (`src/lib/
 | Cosa                              | Valore                     |
 | --------------------------------- | -------------------------- |
 | Panoramica                        | Visibile, 56 px            |
+| Cambi di suono: righe aperte      | Solo destinazioni usate    |
 | Forma d'onda grande               | 96 px (la minima)          |
 | Griglia, righello, linea centrale | Accese                     |
 | Stile                             | Piena                      |

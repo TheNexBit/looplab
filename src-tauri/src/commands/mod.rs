@@ -12,6 +12,7 @@ pub(crate) mod file_stems;
 mod lessons;
 mod library;
 mod metronome;
+mod midi;
 mod models;
 mod player;
 mod scores;
@@ -33,6 +34,8 @@ pub use video::VideoWindowHidden;
 
 use crate::media_keys::MediaKey;
 use crate::midi::MidiTrigger;
+use crate::midi_cues::MidiCueSent;
+use crate::midi_out::MidiOutputs;
 use crate::playback::PlaybackStatus;
 
 pub fn builder() -> Builder<tauri::Wry> {
@@ -127,12 +130,17 @@ pub fn builder() -> Builder<tauri::Wry> {
             setlists::setlist_library,
             setlists::save_setlist,
             setlists::delete_setlist,
+            midi::midi_outputs,
+            midi::send_midi,
+            midi::set_midi_cues,
         ])
         .events(collect_events![
             PlaybackStatus,
             VideoWindowHidden,
             player::TrackLoading,
             MidiTrigger,
+            MidiOutputs,
+            MidiCueSent,
             MediaKey
         ])
         // The media files the app opens: one list, read by the UI too

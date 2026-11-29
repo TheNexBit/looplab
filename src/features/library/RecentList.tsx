@@ -7,7 +7,6 @@ import {
   FolderOpen,
   ListPlus,
   Play,
-  Search,
   X,
 } from "lucide-react";
 import { ContextMenu, Popover } from "radix-ui";
@@ -16,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Kbd } from "@/components/ui/Kbd";
 import { KeepEnd } from "@/components/ui/KeepEnd";
 import { floatingPanel, menuContent, menuItem, menuSeparator } from "@/components/ui/menu";
+import { SearchField } from "@/components/ui/SearchField";
 import { withRightClick } from "@/components/ui/Tooltip";
 import { lessonAround, lessonHolding } from "@/features/lessons/lessonOrder";
 import { openLesson } from "@/features/lessons/openLesson";
@@ -269,17 +269,7 @@ export function RecentList() {
         <h2 className="panel-label flex-1 text-fg-subtle">{r.title}</h2>
         <ClearRecent />
         {files.length >= SEARCH_FROM && (
-          <label className="well flex h-7 w-56 items-center gap-1.5 rounded-control px-2 text-fg-subtle focus-within:text-fg">
-            <Search className="size-3.5 shrink-0" aria-hidden />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={r.search}
-              aria-label={r.search}
-              className="min-w-0 flex-1 bg-transparent text-xs text-fg outline-none placeholder:text-fg-subtle"
-            />
-          </label>
+          <SearchField value={query} onChange={setQuery} label={r.search} className="w-56" />
         )}
       </div>
       <ul className="min-h-0 overflow-y-auto">

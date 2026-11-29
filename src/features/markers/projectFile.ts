@@ -7,6 +7,7 @@ import { type MarkerData, type SectionData, withEnds } from "@/stores/markers";
 import type { PlaylistStepData } from "@/stores/playlist";
 import type { SavedLoopData } from "@/stores/savedLoops";
 import { type ProjectScore, SCORE_ZOOM } from "@/stores/score";
+import type { SoundChangeData } from "@/stores/soundChanges";
 import type { StemChannelData } from "@/stores/stems";
 
 /** Project contents with every number guaranteed (JSON turns NaN into null). */
@@ -16,6 +17,8 @@ export interface ProjectData {
   loop: LoopOptions & { start: number | null; end: number | null };
   loops: SavedLoopData[];
   playlist: PlaylistStepData[];
+  /** Where the sound of a plug-in or device changes */
+  soundChanges: SoundChangeData[];
   /** Seconds: where the playhead was */
   position: number;
   /** The part of the track the detailed waveform showed (zoom and scroll); null if never saved */
@@ -70,6 +73,12 @@ export function fromFile(file: Project_Serialize, duration = 0): ProjectData {
       .map((l) => ({ ...l, start: num(l.start, 0), end: num(l.end, 0) }))
       .filter((l) => l.end > l.start),
     playlist: (file.playlist ?? []).filter((step) => step.repeats > 0),
+    // Older files have none; one without a place in time is left out
+    soundChanges: (file.soundChanges ?? []).flatMap((change) =>
+      typeof change.time === "number" && Number.isFinite(change.time) && change.time >= 0
+        ? [{ ...change, time: change.time }]
+        : [],
+    ),
     position: Math.max(0, num(file.position, 0)),
     view: viewOf(file.view),
     bpm: typeof file.bpm === "number" && file.bpm > 0 ? file.bpm : null,
