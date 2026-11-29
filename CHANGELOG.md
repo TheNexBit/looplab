@@ -33,6 +33,9 @@ Fase 36: cambi di suono MIDI lungo il brano (dettagli in `docs/ROADMAP.md`). Con
 - La rotella del mouse non cambia più i valori mentre si scorre un elenco.
 - Preferenze cambiate in rapida successione non lasciano più un valore vecchio.
 - Con le stems da file le sezioni sono allineate alla forma d'onda.
+- Lo zoom e lo scorrimento della forma d'onda si salvano subito, non solo alla prossima modifica o alla chiusura.
+- I nomi corti nelle liste («lezione», «prova.wav») non hanno più uno spazio in mezzo.
+- Un avviso innocuo del browser durante il ridimensionamento non finisce più nel registro errori.
 
 ## 0.35.1 — 2026-11-28
 

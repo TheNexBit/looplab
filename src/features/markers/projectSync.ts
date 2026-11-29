@@ -311,6 +311,10 @@ export function syncProject(): () => void {
     }),
     useLoopStore.subscribe(schedule),
     useSoundChangesStore.subscribe(schedule),
+    // A zoom or a scroll of the waveform by hand (not the view following playback)
+    useViewStore.subscribe((state, previous) => {
+      if (state.target !== previous.target && !usePlayerStore.getState().playing) schedule();
+    }),
     useSavedLoopsStore.subscribe(schedule),
     usePlaylistStore.subscribe((state, previous) => {
       if (state.steps !== previous.steps) schedule();

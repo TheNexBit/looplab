@@ -11,6 +11,8 @@ import "@/styles/theme.css";
 
 // Anything the UI did not handle goes to the error log (Settings → Data → Error log)
 window.addEventListener("error", (event) => {
+  // A browser notice (a resize answered in the next frame), not a fault of the app
+  if (event.message.startsWith("ResizeObserver loop")) return;
   const where = event.filename ? ` (${event.filename}:${event.lineno})` : "";
   void commands.logUiError(getCurrentWindow().label, `${event.message}${where}`);
 });

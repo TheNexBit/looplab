@@ -2,13 +2,16 @@ import type { ReactNode } from "react";
 
 /** Longest ending kept whole: a number, a take, a file's extension ("Lick 04", "03.mp4"). */
 const TAIL_MAX = 12;
+/** Shortest start worth splitting off: always wider than the few letters the head keeps. */
+const HEAD_MIN = 6;
 
 /** `text` split where it is cut: the ending stays whole, the start gives way. */
 export function splitEnd(text: string): [string, string] {
   const space = text.lastIndexOf(" ");
   const cut =
     space > 0 && text.length - space <= TAIL_MAX ? space : Math.max(0, text.length - TAIL_MAX / 2);
-  return [text.slice(0, cut), text.slice(cut)];
+  // A start too short to give way ("lezione", "A 04") is not split: it would leave a gap
+  return cut < HEAD_MIN ? [text, ""] : [text.slice(0, cut), text.slice(cut)];
 }
 
 /**
