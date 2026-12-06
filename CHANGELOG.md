@@ -12,6 +12,16 @@ Ogni versione ha un'etichetta git `vX.Y.Z` sul commit che la chiude.
 
 ## Non ancora uscita
 
+## 0.36.2 — 2026-12-06
+
+Correzioni dopo la 0.36.1.
+
+### Corretto
+
+- **Cambi di suono MIDI salvati anche durante il set**: in modalità Live le modifiche al brano (cambi di suono,
+  marker, sezioni, tempo) non venivano salvate, così cambiando brano e tornando indietro sparivano. Ora si salvano;
+  velocità, intonazione, loop e posizione del set restano fuori dal progetto di studio, come prima.
+
 ## 0.36.1 — 2026-12-06
 
 Correzioni dopo la 0.36.0.
