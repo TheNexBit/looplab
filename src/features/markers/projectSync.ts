@@ -169,10 +169,17 @@ export function adoptSharedProject(path: string, file: Project_Serialize) {
 
 /**
  * Live mode plays the tracks with the setlist's transpose, speed and cues: nothing of that
- * may land in their study projects. While held, nothing is saved; on release the open
- * track's project is read again, so the study settings come back.
+ * may land in their study projects. While held, edits to the song itself (sound changes,
+ * markers, sections, tempo…) are still saved, but over the study values of what Live sets
+ * (`keepStudy`); on release the open track's project is read again, so those come back.
  */
 let held = false;
+
+/** What Live sets on the track for the set: kept as they are in the study project. */
+function keepStudy(data: ProjectData, study: ProjectData): ProjectData {
+  const { speed, semitones, cents, loop, position, view } = study;
+  return { ...data, speed, semitones, cents, loop, position, view };
+}
 /** Set by `syncProject`: reads the open track's project again, or writes what is waiting. */
 let reload: (() => Promise<void>) | null = null;
 let flush: (() => Promise<void>) | null = null;
@@ -221,10 +228,16 @@ export function syncProject(): () => void {
 
   const save = async () => {
     clearTimeout(timer);
-    if (!track || !writable || held) return;
+    if (!track || !writable) return;
     // Taken right now: the stores may already hold the next track when the write runs
     const path = track;
-    const data = snapshot();
+    let data = snapshot();
+    if (held) {
+      const duration = usePlayerStore.getState().track?.duration ?? 0;
+      const [stored, fallback] = await Promise.all([commands.loadProject(path), projectDefaults()]);
+      if (stored.status === "error") return;
+      data = keepStudy(data, stored.data ? fromFile(stored.data, duration) : fallback);
+    }
     const key = JSON.stringify(data);
     if (key === lastSaved) return;
     lastSaved = key;
@@ -233,7 +246,7 @@ export function syncProject(): () => void {
   };
 
   const schedule = () => {
-    if (applying || !track || held) return;
+    if (applying || !track) return;
     clearTimeout(timer);
     timer = setTimeout(() => void save(), SAVE_DELAY_MS);
   };
