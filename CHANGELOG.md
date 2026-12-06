@@ -12,6 +12,16 @@ Ogni versione ha un'etichetta git `vX.Y.Z` sul commit che la chiude.
 
 ## Non ancora uscita
 
+## 0.36.1 — 2026-12-06
+
+Correzioni dopo la 0.36.0.
+
+### Corretto
+
+- **«Torna al punto di partenza» anche con la setlist**: in modalità Live l'opzione veniva ignorata mentre il suo
+  tasto restava acceso, così dopo aver usato una setlist Play non tornava più al punto di partenza. Ora vale sempre,
+  come in Reaper: Play riparte dall'inizio del brano del set o da dove si è cliccato (linea tratteggiata).
+
 ## 0.36.0 — 2026-11-29
 
 Fase 36: cambi di suono MIDI lungo il brano (dettagli in `docs/ROADMAP.md`). Contiene tutte le correzioni della
