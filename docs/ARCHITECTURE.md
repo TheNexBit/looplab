@@ -221,8 +221,8 @@ UI (React, src/)  ──comandi tipizzati──▶  App Tauri (src-tauri/)  ─�
   **Modalità Setlist** = `useLiveStore.active` (`stage` mostra la Stage view): `SetNav.tsx` nella barra in alto, la
   scheda del pannello filtrata da `SidePanel`, `afterSong` (setlistMath) decide cosa segue a fine brano. Un brano
   aperto che non è `expectedPath` chiude la modalità (sottoscrizione in `live.ts`, rinviata di un giro perché
-  `projectSync` prenda prima il nuovo brano coi salvataggi ancora fermi). `setPlaysOnFromHere` (player) fa ripartire
-  Play da dove si era fermato; `Setlist.lastSong` è il punto di «Riprendi».
+  `projectSync` prenda prima il nuovo brano coi salvataggi ancora fermi). «Torna al punto di partenza» vale anche in set mode
+  (come in Reaper): Play riparte dal `cue` del player, che `cue()` mette all'inizio del brano; `Setlist.lastSong` è il punto di «Riprendi».
 - **Stems da file (fase 31)**: `commands/file_stems.rs` decodifica i file, li allinea al brano aperto con
   `audio_engine::offset` (se lo spostamento non è già salvato), li sposta con `audio_engine::shifted` e li passa al
   motore come tracce del mix (`Stems`, max 8); il brano aperto è l'ingresso `original` con il suo livello

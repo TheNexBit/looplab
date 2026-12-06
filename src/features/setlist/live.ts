@@ -4,7 +4,7 @@ import type { SetlistSong_Serialize as Song } from "@/lib/bindings";
 import { samePath } from "@/lib/format";
 import { useLessonsStore } from "@/stores/lessons";
 import { useLoopStore } from "@/stores/loop";
-import { currentPosition, setPlaysOnFromHere, usePlayerStore } from "@/stores/player";
+import { currentPosition, usePlayerStore } from "@/stores/player";
 import { useSetlistsStore } from "@/stores/setlists";
 import { useSettingsStore } from "@/stores/settings";
 import { useUiStore } from "@/stores/ui";
@@ -180,9 +180,9 @@ export const useLiveStore = create<LiveState>((set, get) => {
       set({ phase: "playing", runningSince: performance.now() });
       return;
     }
+    // Like any Play: with "return to start point" on, from the start point (the song's cue in,
+    // or where the user last clicked), otherwise from where the playhead is
     const player = usePlayerStore.getState();
-    // From where the playhead is (not back to the start point, as a study stop would)
-    player.seek(currentPosition());
     if (!player.playing) player.togglePlay();
     set({ phase: "playing" });
   };
@@ -376,8 +376,6 @@ usePlayerStore.subscribe((state, previous) => {
     useLiveStore.setState({ left });
   }, 0);
 });
-
-setPlaysOnFromHere(() => useLiveStore.getState().active);
 
 /**
  * The Play key and the space bar: in set mode they play or pause the set's song (a song without
