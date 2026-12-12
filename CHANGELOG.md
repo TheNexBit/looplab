@@ -12,6 +12,18 @@ Ogni versione ha un'etichetta git `vX.Y.Z` sul commit che la chiude.
 
 ## Non ancora uscita
 
+## 0.36.3 — 2026-12-12
+
+Correzioni dopo la 0.36.2.
+
+### Cambiato
+
+- **Count-in sulla griglia, come in Song Master**: il count-in conta le battute subito prima della prossima
+  stanghetta e il brano entra dal cursore dentro il conteggio. Partendo dal silenzio prima della prima battuta
+  analizzata, l'ultimo click porta dritto all'attacco (prima si sentiva il count-in e poi anche il silenzio). Da metà
+  battuta i click seguono il tempo del brano; con meno di mezza battuta di click si conta una battuta in più. Vale
+  anche prima di ogni ripetizione del loop.
+
 ## 0.36.2 — 2026-12-06
 
 Correzioni dopo la 0.36.1.
