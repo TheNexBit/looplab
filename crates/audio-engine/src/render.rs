@@ -59,6 +59,8 @@ pub(crate) struct Reader {
     /// Beat length and beats in a bar of the count-in under way
     count_in_beat: f64,
     count_in_pulses: u64,
+    /// Frames of music after the count-in that still belong to it: clicked on the grid
+    count_in_tail: u64,
     splice: usize,
     /// Loop repetitions started
     wraps: u64,
@@ -78,6 +80,7 @@ impl Reader {
             count_in_span: 0,
             count_in_beat: 0.0,
             count_in_pulses: 1,
+            count_in_tail: 0,
             splice: ((SPLICE_SECONDS * sample_rate as f32) as usize).max(1),
             wraps: 0,
             next_note: 0,
@@ -91,6 +94,7 @@ impl Reader {
         self.fade_in_left = 0;
         self.gap_left = 0;
         self.count_in_span = 0;
+        self.count_in_tail = 0;
         self.notes_dirty = true;
     }
 
@@ -105,9 +109,12 @@ impl Reader {
         self.gap_left = self.count_in_span;
     }
 
-    /// The count-in before `frame`: its length, in the tempo and meter in force there.
+    /// The count-in before `frame`, on the grid (`TempoMap::count_in_lead`): its silence starts
+    /// on a downbeat, so its clicks keep the beat of the song.
     fn set_count_in(&mut self, click: &ClickSettings, tempo: &TempoMap, frame: u64) {
-        self.count_in_span = tempo.count_in_frames(frame, click.count_in);
+        let lead = tempo.count_in_lead(frame, click.count_in);
+        self.count_in_span = lead.silence;
+        self.count_in_tail = lead.tail;
         if let Some(segment) = tempo.count_in_segment(frame) {
             self.count_in_beat = segment.beat_frames;
             self.count_in_pulses = u64::from(segment.pattern.pulses().max(1));
@@ -167,7 +174,10 @@ impl Reader {
                 }
                 self.gap_left -= 1;
             } else {
-                let hits = if click.metronome {
+                // The count-in goes on over the music up to the downbeat it leads into
+                let counting = self.count_in_tail > 0;
+                self.count_in_tail = self.count_in_tail.saturating_sub(1);
+                let hits = if click.metronome || counting {
                     tempo.hits_at(self.position)
                 } else {
                     crate::pattern::Hits::default()

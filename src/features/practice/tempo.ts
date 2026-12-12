@@ -156,12 +156,23 @@ export const markerAt = (map: TempoMap, time: number): TempoMarker | null =>
   map[markerIndexAt(map, time)] ?? null;
 
 /**
- * Seconds of a count-in of `bars` before `time`, in the tempo and meter in force there, at the
- * track's original speed (0 when off or without a tempo).
+ * Seconds of silence a count-in of `bars` puts before the music starting at `time`, at the
+ * track's original speed (0 when off or without a tempo). On the grid, as the engine counts it
+ * (`TempoMap::count_in_lead`): the `bars` bars right before the first downbeat at or after
+ * `time`, with the music coming in at `time` inside them; one bar more when less than half a
+ * bar of clicks would be left before the music.
  */
 export function countInSeconds(bars: number, map: TempoMap, time = 0): number {
   const marker = markerAt(map, time);
-  return marker ? bars * marker.beatsPerBar * beatSeconds(marker) : 0;
+  if (!marker || bars <= 0) return 0;
+  const bar = marker.beatsPerBar * beatSeconds(marker);
+  const into = (((time - marker.time) % bar) + bar) % bar;
+  let toDownbeat = into < 1e-5 || bar - into < 1e-5 ? 0 : bar - into;
+  // A new marker always starts a bar: it may come before this marker's next downbeat
+  const next = map.find((m) => m.time > time);
+  if (next) toDownbeat = Math.min(toDownbeat, next.time - time);
+  const silence = bars * bar - toDownbeat;
+  return toDownbeat > 0 && silence < bar / 2 ? silence + bar : silence;
 }
 
 /**

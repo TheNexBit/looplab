@@ -51,7 +51,17 @@ describe("countInSeconds", () => {
   it("counts in the meter where playback starts", () => {
     const map = [fourFour, { time: 8, bpm: 120, beatsPerBar: 7, beatUnit: 8 }];
     expect(countInSeconds(1, map, 4)).toBe(2);
-    expect(countInSeconds(1, map, 9)).toBe(1.75);
+    expect(countInSeconds(1, map, 9.75)).toBe(1.75);
+  });
+
+  it("leads from the silence straight into the first analysed bar", () => {
+    // Bar one at 0.6 s: from 0:00 the music takes 0.6 s to reach it
+    expect(countInSeconds(1, [{ ...fourFour, time: 0.6 }], 0)).toBeCloseTo(1.4);
+  });
+
+  it("keeps the beat from the middle of a bar, never with less than half a bar of clicks", () => {
+    expect(countInSeconds(1, [fourFour], 1)).toBeCloseTo(1); // beat 3: two clicks
+    expect(countInSeconds(1, [fourFour], 0.5)).toBeCloseTo(2.5); // beat 2: one bar more
   });
 });
 

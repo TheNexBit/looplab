@@ -20,6 +20,14 @@ pub struct TempoSegment {
     pub pattern: BarPattern,
 }
 
+/// A count-in: the silence with clicks before the music, then the music that still belongs to
+/// it (clicked on the grid up to the downbeat it leads into).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CountIn {
+    pub silence: u64,
+    pub tail: u64,
+}
+
 /// Where tempo and meter change. Empty when the tempo of the track is unknown.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TempoMap {
@@ -92,10 +100,41 @@ impl TempoMap {
 
     /// Frames of `bars` bars counted in before `frame` (0 without a tempo).
     pub fn count_in_frames(&self, frame: u64, bars: u32) -> u64 {
-        self.count_in_segment(frame).map_or(0, |segment| {
-            let beats = f64::from(segment.pattern.pulses()) * f64::from(bars);
-            (beats * segment.beat_frames).round() as u64
-        })
+        self.count_in_lead(frame, bars).silence
+    }
+
+    /// A count-in on the grid, like Song Master's: it counts the `bars` bars right before the
+    /// first downbeat at or after `frame`, and the music comes in at `frame` inside them. From
+    /// the silence before bar one the last click leads straight into the attack; from the middle
+    /// of a bar the clicks keep the beat of the song. When that would leave less than half a bar
+    /// of clicks before the music, one more bar is counted.
+    pub fn count_in_lead(&self, frame: u64, bars: u32) -> CountIn {
+        let Some(segment) = self.count_in_segment(frame) else {
+            return CountIn::default();
+        };
+        if bars == 0 {
+            return CountIn::default();
+        }
+        let bar = f64::from(segment.pattern.pulses()) * segment.beat_frames;
+        let offset = frame as f64 - segment.start as f64;
+        let into = offset.rem_euclid(bar);
+        let mut to_downbeat = if into < 0.5 || bar - into < 0.5 {
+            0.0
+        } else {
+            bar - into
+        };
+        // A new marker always starts a bar: it may come before this segment's next downbeat
+        if let Some(next) = self.segments.iter().find(|s| s.start > frame) {
+            to_downbeat = to_downbeat.min((next.start - frame) as f64);
+        }
+        let mut silence = f64::from(bars) * bar - to_downbeat;
+        if to_downbeat > 0.0 && silence < bar / 2.0 {
+            silence += bar;
+        }
+        CountIn {
+            silence: silence.round() as u64,
+            tail: to_downbeat.round() as u64,
+        }
     }
 }
 
@@ -171,12 +210,77 @@ mod tests {
     #[test]
     fn count_ins_use_the_bar_where_playback_starts() {
         let map = TempoMap::new(vec![segment(0, 100.0, 4), segment(1_000, 50.0, 7)]);
-        assert_eq!(map.count_in_frames(500, 1), 400, "one bar of 4 at 100");
-        assert_eq!(map.count_in_frames(2_000, 2), 700, "two bars of 7 at 50");
+        // From downbeats of each part: whole bars of its tempo and meter
+        assert_eq!(map.count_in_frames(400, 1), 400, "one bar of 4 at 100");
+        assert_eq!(map.count_in_frames(1_350, 2), 700, "two bars of 7 at 50");
         assert_eq!(
             TempoMap::default().count_in_frames(0, 2),
             0,
             "no tempo, no count-in"
+        );
+    }
+
+    #[test]
+    fn a_count_in_from_the_silence_leads_into_the_first_downbeat() {
+        // Bar one at frame 60, 4/4 at 100 frames a beat: from frame 0 the music needs 60
+        // frames to reach it, so one bar of clicks starts 340 frames before the music
+        let map = TempoMap::constant(60, 100.0, BarPattern::regular(4));
+        assert_eq!(
+            map.count_in_lead(0, 1),
+            CountIn {
+                silence: 340,
+                tail: 60
+            }
+        );
+    }
+
+    #[test]
+    fn a_count_in_mid_bar_keeps_the_beat_and_never_gets_too_short() {
+        let map = TempoMap::constant(0, 100.0, BarPattern::regular(4));
+        // On a downbeat: whole bars, nothing after
+        assert_eq!(
+            map.count_in_lead(400, 2),
+            CountIn {
+                silence: 800,
+                tail: 0
+            }
+        );
+        // On beat 3: two beats of clicks, the music joins for the last two
+        assert_eq!(
+            map.count_in_lead(200, 1),
+            CountIn {
+                silence: 200,
+                tail: 200
+            }
+        );
+        // On beat 4: three beats of clicks, the music plays the fourth
+        assert_eq!(
+            map.count_in_lead(300, 1),
+            CountIn {
+                silence: 300,
+                tail: 100
+            }
+        );
+        // On beat 2 (one click only before the music): one bar more
+        assert_eq!(
+            map.count_in_lead(100, 1),
+            CountIn {
+                silence: 500,
+                tail: 300
+            }
+        );
+    }
+
+    #[test]
+    fn a_count_in_stops_at_the_next_marker() {
+        // A new marker at 250 starts a bar before the old grid's next downbeat (400)
+        let map = TempoMap::new(vec![segment(0, 100.0, 4), segment(250, 50.0, 3)]);
+        assert_eq!(
+            map.count_in_lead(50, 2),
+            CountIn {
+                silence: 600,
+                tail: 200
+            }
         );
     }
 
